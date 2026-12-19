@@ -182,6 +182,17 @@ class SettingsActivity : Activity() {
                 contentResolver.openOutputStream(uri, "wt")!!.use { it.write(prefs.export().toByteArray(Charsets.UTF_8)) }
                 R.string.s_export_done
             } catch (e: Exception) { R.string.s_backup_io }
+            REQ_EMOJI_FONT -> {
+    val saved = EmojiFont.save(this, uri)
+    android.widget.Toast.makeText(
+        this,
+        if (saved) "Emoji font imported! Reopen the keyboard."
+        else "Could not import this font.",
+        android.widget.Toast.LENGTH_LONG
+    ).show()
+    return
+}
+
             REQ_IMPORT -> try {
                 val text = contentResolver.openInputStream(uri)!!.use { s ->
                     val out = java.io.ByteArrayOutputStream()
