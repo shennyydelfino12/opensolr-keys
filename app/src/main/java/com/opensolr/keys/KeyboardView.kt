@@ -57,7 +57,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         set(v) { if (v != field) invalidate(); field = v }
 
     // always the light iOS look: white keys, whatever the system theme
-    private val dark = false
+    private val dark = true
     private val d = resources.displayMetrics.density
 
     val colorBg = if (dark) Color.parseColor("#2A2A2C") else Color.parseColor("#D1D3D9")
