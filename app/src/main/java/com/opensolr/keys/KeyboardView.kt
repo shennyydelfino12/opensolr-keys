@@ -333,22 +333,20 @@ class KeyboardView(ctx: Context) : View(ctx) {
             drawReturn(c, k.x + k.w / 2, k.y + k.h / 2, if (pressed) colorText else Color.WHITE)
             return
         }
-        // a flat square key with a soft shadow under it, fading out over 3 dp (the gap to the next row)
-        fill.color = KEY_SHADOW
-        c.drawRect(k.x, k.y + k.h, k.x + k.w, k.y + k.h + d, fill)
-        fill.color = KEY_SHADOW_SOFT
-        c.drawRect(k.x, k.y + k.h + d, k.x + k.w, k.y + k.h + 2 * d, fill)
-        fill.color = KEY_SHADOW_FADE
-        c.drawRect(k.x, k.y + k.h + 2 * d, k.x + k.w, k.y + k.h + 3 * d, fill)
+        val kr = 5 * d
+        rect.set(k.x, k.y + d, k.x + k.w, k.y + k.h + d)
+        fill.color = colorShadow
+        c.drawRoundRect(rect, kr, kr, fill)
+        rect.set(k.x, k.y, k.x + k.w, k.y + k.h)
         fill.color = color
-        c.drawRect(k.x, k.y, k.x + k.w, k.y + k.h, fill)
+        c.drawRoundRect(rect, kr, kr, fill)
 
         val cx = k.x + k.w / 2; val cy = k.y + k.h / 2
         val shiftOn = k.type == KType.SHIFT && shift != Shift.OFF
         val ink = if (shiftOn) Color.BLACK else colorText
         when (k.type) {
             KType.CHAR -> {
-                val hint = if (mode == Mode.LETTERS) Accents.hint(k.text) else if (mode.pad) Accents.ofPad(k.text, mode) else null
+                val hint = if (mode.pad) Accents.ofPad(k.text, mode) else null
                 // a key with a symbol carries its letter a little smaller and higher, so the symbol has the corner to itself
                 text.color = ink
                 text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.6f)
@@ -693,7 +691,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         /** iOS 27, as a share of the key height: row gap 11 on 43 keys. */
         const val ROW_GAP = 11f / 43f
         /** The letters' rows, whose height a number pad takes. */
-        const val LETTER_ROWS = 5
+        const val LETTER_ROWS = 4
         /** The number pads' columns. */
         const val PAD_COLUMNS = 4
         /** The pads' return key keeps its own corner, in dp. */
