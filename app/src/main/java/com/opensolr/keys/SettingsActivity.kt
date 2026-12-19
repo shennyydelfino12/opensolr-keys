@@ -67,6 +67,12 @@ class SettingsActivity : Activity() {
                 .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
             Outside.pick(this, i, REQ_IMPORT)
         }
+        findViewById<android.view.View>(R.id.btn_emoji_import).setOnClickListener {
+    val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        .addCategory(Intent.CATEGORY_OPENABLE)
+        .setType("*/*")
+    Outside.pick(this, i, REQ_EMOJI_FONT)
+}
         findViewById<android.view.View>(R.id.btn_learned).setOnClickListener {
             startActivity(Intent(this, WordsActivity::class.java))
         }
@@ -230,6 +236,7 @@ class SettingsActivity : Activity() {
         )
         const val REQ_EXPORT = 1
         const val REQ_IMPORT = 2
+        const val REQ_EMOJI_FONT = 3
         const val MAX_FILE = 8 * 1024 * 1024
     }
 
