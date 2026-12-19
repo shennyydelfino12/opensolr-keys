@@ -123,6 +123,34 @@
             <Switch android:id="@+id/codes_fill" style="@style/SwitchRow" android:text="@string/s_codes_fill" />
             <TextView style="@style/SectionHint" android:text="@string/s_codes_fill_hint" />
         </LinearLayout>
+<TextView
+    android:id="@+id/head_emoji"
+    style="@style/SectionHead"
+    android:text="Emoji Font" />
+
+<LinearLayout
+    android:id="@+id/body_emoji"
+    style="@style/SectionBody">
+
+    <TextView
+        style="@style/SectionHint"
+        android:text="Choose your own emoji font (TTF or OTF)." />
+
+    <Button
+        android:id="@+id/btn_emoji_import"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:text="Import Emoji Font"
+        android:textColor="@color/fg"
+        android:textAllCaps="false"
+        android:textSize="16sp"
+        android:fontFamily="@font/space_grotesk"
+        android:textFontWeight="600"
+        android:background="@drawable/btn_ghost"
+        android:stateListAnimator="@null" />
+
+</LinearLayout>
 
         <TextView android:id="@+id/head_backup" style="@style/SectionHead" android:text="@string/sec_backup" />
         <LinearLayout android:id="@+id/body_backup" style="@style/SectionBody">
