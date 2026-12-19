@@ -68,7 +68,6 @@ object Layouts {
 
     fun rows(mode: Mode): List<List<Key>> = when (mode) {
         Mode.LETTERS -> listOf(
-            chars("1234567890"),
             chars("qwertyuiop"),
             chars("asdfghjkl"),
             listOf(Key(KType.SHIFT, weight = SIDE_KEY)) + chars("zxcvbnm") + Key(KType.DELETE, weight = SIDE_KEY),
@@ -78,7 +77,6 @@ object Layouts {
         Mode.NUMBERS -> listOf(
             chars("1234567890"),
             chars("-/:;()$&@\""),
-            chars("#%*+=_~<>"),
             listOf(Key(KType.MODE, "#+=", weight = SIDE_KEY)) + chars(".,?!'^`") + Key(KType.DELETE, weight = SIDE_KEY),
             bottom("ABC")
         )
@@ -88,7 +86,6 @@ object Layouts {
         Mode.SYMBOLS -> listOf(
             chars("[]{}#%^*+="),
             chars("_\\|~<>€£¥•"),
-            chars("°§¶©®™±×÷"),
             listOf(Key(KType.MODE, "123", weight = SIDE_KEY)) + chars(",?!'„”…") + Key(KType.DELETE, weight = SIDE_KEY),
             bottom("ABC")
         )
