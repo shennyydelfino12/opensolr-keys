@@ -23,7 +23,7 @@ class EmojiPanel(
     private val onEmoji: (String) -> Unit, private val onAbc: () -> Unit, private val onDelete: () -> Unit
 ) : LinearLayout(ctx) {
     private val d = resources.displayMetrics.density
-        private val emojiFace: Typeface = ctx.resources.getFont(R.font.twemoji)
+        private val emojiFace: Typeface = EmojiFont.load(ctx)
     private val grid = GridView(ctx)
     private val tabs = LinearLayout(ctx)
     private var current = if (recent().isNotEmpty()) Emoji.RECENT else Emoji.CATEGORIES[1].first
