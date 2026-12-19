@@ -33,8 +33,11 @@ jobs:
 
       - run: ./gradlew assembleDebug
       - name: Verify APK signing
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          keytool -list -keystore signing-key.jks -alias opensolr -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep SHA256
+          keytool -list -v -keystore signing-key.jks -alias opensolr -storepass:env KEYSTORE_PASSWORD | grep 'SHA256:'
+
 
       - run: find . -name "*.apk"
       - uses: actions/upload-artifact@v4
