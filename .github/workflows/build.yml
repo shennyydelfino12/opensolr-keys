@@ -42,7 +42,7 @@ jobs:
         run: |
           for apk in app/build/outputs/apk/*/debug/*.apk; do
             echo "Checking APK signature"
-            apksigner verify --print-certs "$apk"
+            "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs "$apk"
           done
 
       - run: find . -name "*.apk"
