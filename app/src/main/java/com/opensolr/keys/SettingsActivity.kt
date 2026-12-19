@@ -224,6 +224,7 @@ class SettingsActivity : Activity() {
             Triple("keys", R.id.head_keys, R.id.body_keys),
             Triple("sound", R.id.head_sound, R.id.body_sound),
             Triple("codes", R.id.head_codes, R.id.body_codes),
+            Triple("emoji", R.id.head_emoji, R.id.body_emoji),
             Triple("backup", R.id.head_backup, R.id.body_backup),
             Triple("updates", R.id.head_updates, R.id.body_updates),
         )
