@@ -32,6 +32,10 @@ jobs:
           chmod 600 signing.properties
 
       - run: ./gradlew assembleDebug
+      - name: Verify APK signing
+        run: |
+          keytool -list -keystore signing-key.jks -alias opensolr -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep SHA256
+
       - run: find . -name "*.apk"
       - uses: actions/upload-artifact@v4
         with:
