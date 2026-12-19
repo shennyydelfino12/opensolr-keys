@@ -30,6 +30,10 @@ fun save(context: Context, uri: android.net.Uri): Boolean {
         temp.delete()
     }
 }
+fun reset(context: Context): Boolean {
+    val file = File(context.filesDir, FONT_FILE)
+    return !file.exists() || file.delete()
+}
 
     fun load(context: Context): Typeface {
         val file = File(context.filesDir, FONT_FILE)
