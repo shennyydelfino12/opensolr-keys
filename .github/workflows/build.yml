@@ -14,6 +14,23 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
       - run: chmod +x ./gradlew
+      - name: Set up APK signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > signing-key.jks
+          chmod 600 signing-key.jks
+          {
+            echo "storeFile=../signing-key.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > signing.properties
+          chmod 600 signing.properties
+
       - run: ./gradlew assembleDebug
       - run: find . -name "*.apk"
       - uses: actions/upload-artifact@v4
