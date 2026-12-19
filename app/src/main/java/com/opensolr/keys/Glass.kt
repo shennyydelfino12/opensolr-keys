@@ -92,8 +92,8 @@ class Glass(private val d: Float, private val fill: Int, private val pressFill: 
         )
 
         /** Silver glass, cool like the keys' grey it sits on: the suggestion bar and the dock of buttons. */
-        val SILVER = Color.parseColor("#ECEEF2")
-        val SILVER_RIM = Color.parseColor("#BFC4CC")
+        val SILVER = Color.parseColor("#202023")
+val SILVER_RIM = Color.parseColor("#303034")
         fun silver(d: Float) = Glass(d, SILVER, SILVER, SILVER_RIM)
     }
 }
