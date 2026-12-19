@@ -73,6 +73,17 @@ class SettingsActivity : Activity() {
         .setType("*/*")
     Outside.pick(this, i, REQ_EMOJI_FONT)
 }
+        findViewById<android.view.View>(R.id.btn_emoji_reset).setOnClickListener {
+    val success = EmojiFont.reset(this)
+
+    android.widget.Toast.makeText(
+        this,
+        if (success) "Default emojis restored! Reopen the keyboard."
+        else "Could not reset emoji font.",
+        android.widget.Toast.LENGTH_LONG
+    ).show()
+}
+
         findViewById<android.view.View>(R.id.btn_learned).setOnClickListener {
             startActivity(Intent(this, WordsActivity::class.java))
         }
