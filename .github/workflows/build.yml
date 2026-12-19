@@ -38,6 +38,12 @@ jobs:
         run: |
           keytool -list -v -keystore signing-key.jks -alias opensolr -storepass:env KEYSTORE_PASSWORD | grep 'SHA256:'
 
+      - name: Check actual APK certificate
+        run: |
+          for apk in app/build/outputs/apk/*/debug/*.apk; do
+            echo "Checking APK signature"
+            apksigner verify --print-certs "$apk"
+          done
 
       - run: find . -name "*.apk"
       - uses: actions/upload-artifact@v4
