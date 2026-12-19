@@ -47,7 +47,7 @@ class EmojiPanel(
         scroll.addView(tabs, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-        grid.numColumns = 8
+        grid.numColumns = 7
         grid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
         grid.setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
         grid.isVerticalScrollBarEnabled = false
