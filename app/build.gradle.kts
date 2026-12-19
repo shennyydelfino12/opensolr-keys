@@ -23,7 +23,7 @@ android {
         applicationId = "com.opensolr.keys"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 42
         versionName = "1.5.0"
     }
 
