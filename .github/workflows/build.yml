@@ -31,7 +31,8 @@ jobs:
           } > signing.properties
           chmod 600 signing.properties
 
-      - run: ./gradlew assembleDebug
+            - run: ./gradlew assembleDebug -PappVersionCode=$((1000 + ${{ github.run_number }}))
+
       - name: Verify APK signing
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
