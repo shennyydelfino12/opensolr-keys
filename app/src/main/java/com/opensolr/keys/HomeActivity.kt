@@ -14,10 +14,7 @@ class HomeActivity : Activity() {
         setContentView(R.layout.activity_home)
 
         val cards = listOf(
-            R.id.card_typing,
-            R.id.card_backup,
-            R.id.card_about
-        )
+                                            )
 
         for (card in cards) {
             findViewById<View>(card).setOnClickListener {
@@ -43,5 +40,18 @@ class HomeActivity : Activity() {
         }
 
         
+
+        findViewById<View>(R.id.card_typing).setOnClickListener {
+            startActivity(Intent(this, TypingSuggestionsActivity::class.java))
+        }
+
+        findViewById<View>(R.id.card_backup).setOnClickListener {
+            startActivity(Intent(this, BackupRestoreActivity::class.java))
+        }
+
+        findViewById<View>(R.id.card_about).setOnClickListener {
+            startActivity(Intent(this, AboutLuvetteActivity::class.java))
+        }
+
     }
 }

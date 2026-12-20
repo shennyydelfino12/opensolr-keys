@@ -70,5 +70,21 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:label="@string/s_learned" />
+
+        <activity
+            android:name=".TypingSuggestionsActivity"
+            android:exported="false"
+            android:label="Typing &amp; Suggestions" />
+
+        <activity
+            android:name=".BackupRestoreActivity"
+            android:exported="false"
+            android:label="Backup &amp; Restore" />
+
+        <activity
+            android:name=".AboutLuvetteActivity"
+            android:exported="false"
+            android:label="About Luvette" />
+
     </application>
 </manifest>
