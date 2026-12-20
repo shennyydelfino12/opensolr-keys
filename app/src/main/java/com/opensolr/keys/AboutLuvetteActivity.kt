@@ -10,6 +10,8 @@ class AboutLuvetteActivity : Activity() {
         super.onCreate(savedInstanceState)
         Bars.underBars(window)
         setContentView(R.layout.activity_about)
+        LiquidMotion.enter(this)
+        LiquidMotion.press(this, R.id.check_updates)
 
         findViewById<View>(R.id.about_back)
             .setOnClickListener { finish() }

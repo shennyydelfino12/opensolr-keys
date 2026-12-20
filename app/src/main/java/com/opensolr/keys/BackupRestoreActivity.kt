@@ -14,6 +14,8 @@ class BackupRestoreActivity : Activity() {
         super.onCreate(savedInstanceState)
         Bars.underBars(window)
         setContentView(R.layout.activity_backup)
+        LiquidMotion.enter(this)
+        LiquidMotion.press(this, R.id.export_settings, R.id.import_settings, R.id.reset_settings)
         prefs = Prefs(this)
 
         findViewById<View>(R.id.backup_back)

@@ -15,6 +15,7 @@ class EmojiSettingsActivity : Activity() {
 
         Bars.underBars(window)
         setContentView(R.layout.activity_emoji_settings)
+        LiquidMotion.enter(this)
 
         findViewById<View>(R.id.emoji_back).setOnClickListener {
             finish()

@@ -11,6 +11,8 @@ class TypingSuggestionsActivity : Activity() {
         super.onCreate(savedInstanceState)
         Bars.underBars(window)
         setContentView(R.layout.activity_typing)
+        LiquidMotion.enter(this)
+        LiquidMotion.press(this, R.id.learned_words)
         val prefs = Prefs(this)
 
         findViewById<View>(R.id.typing_back)

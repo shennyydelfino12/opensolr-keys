@@ -11,6 +11,7 @@ class AppearanceActivity : Activity() {
 
         Bars.underBars(window)
         setContentView(R.layout.activity_appearance)
+        LiquidMotion.enter(this)
 
         findViewById<View>(R.id.appearance_back).setOnClickListener {
             finish()

@@ -16,6 +16,8 @@ class KeyboardsLanguagesActivity : Activity() {
         super.onCreate(savedInstanceState)
         Bars.underBars(window)
         setContentView(R.layout.activity_keyboards_languages)
+        LiquidMotion.enter(this)
+        LiquidMotion.press(this, R.id.enable_keyboard, R.id.choose_keyboard)
         prefs = Prefs(this)
 
         findViewById<View>(R.id.keyboards_languages_back)
