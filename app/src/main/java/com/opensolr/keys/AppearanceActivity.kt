@@ -6,19 +6,14 @@ import android.view.View
 
 class AppearanceActivity : Activity() {
 
-        override fun onCreate(savedInstanceState: Bundle?) {
-                    super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-                            Bars.underBars(window)
-                                    setContentView(R.layout.activity_appearance)
+        Bars.underBars(window)
+        setContentView(R.layout.activity_appearance)
 
-                                            findViewById<View>(R.id.appearance_back)
-                                                        .setOnClickListener {
-                                                                            finish()
-                                                        }
+        findViewById<View>(R.id.appearance_back).setOnClickListener {
+            finish()
         }
-}
-
-                                                        }
-        }
+    }
 }
