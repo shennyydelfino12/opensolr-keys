@@ -98,5 +98,197 @@
             android:textColor="#FF898994"
             android:textSize="11sp"
             android:letterSpacing="0.15" />
+
+        <!-- Luvette advanced typing controls -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="ADVANCED KEYBOARD CONTROLS"
+            android:textColor="#FFB7B7C1"
+            android:textSize="12sp"
+            android:letterSpacing="0.12" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Keyboard size"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_size_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_size_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="50"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Keyboard bottom position"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_offset_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_offset_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="80"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Long-press duration"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_longpress_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_longpress_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="10"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Key preview duration"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_preview_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_preview_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="10"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Preview balloon size"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_balloon_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_balloon_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="100"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Vibration strength"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_haptic_strength_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_haptic_strength_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="3"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Sound volume"
+            android:textColor="#FFF4F4F7"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/typing_volume_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/typing_volume_slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="99"
+            android:progressTint="#FFC8C8D0"
+            android:thumbTint="#FFE4E4EB" />
+
     </LinearLayout>
 </ScrollView>
