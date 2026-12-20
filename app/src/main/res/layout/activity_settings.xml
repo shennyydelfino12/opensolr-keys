@@ -52,6 +52,15 @@
                 android:background="@drawable/btn_ghost"
                 android:stateListAnimator="@null" />
         </LinearLayout>
+        
+   <TextView
+    android:id="@+id/head_appearance"
+    style="@style/SectionHead"
+    android:text="Appearance" />
+        <LinearLayout
+    android:id="@+id/body_appearance"
+    style="@style/SectionBody">
+</LinearLayout>
 
         <TextView android:id="@+id/head_autocorrect" style="@style/SectionHead" android:text="@string/sec_autocorrect" />
         <LinearLayout android:id="@+id/body_autocorrect" style="@style/SectionBody">
