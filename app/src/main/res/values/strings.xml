@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Opensolr Keys</string>
+    <string name="app_name">Luvette</string>
     <string name="s_enable">Enable keyboard</string>
     <string name="s_choose">Choose keyboard</string>
     <string name="s_langs">Autocorrect languages</string>
