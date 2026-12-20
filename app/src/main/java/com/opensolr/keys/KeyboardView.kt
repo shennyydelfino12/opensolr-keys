@@ -325,7 +325,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
             // The pads' return: a rounded key filling its slot, in blue with the white return arrow
             val er = ENTER_RADIUS * d
             rect.set(k.x, k.y + 1.5f * d, k.x + k.w, k.y + k.h + 1.5f * d)
-            fill.color = colorShadow
+            fill.color = colorKey
             c.drawRoundRect(rect, er, er, fill)
             rect.set(k.x, k.y, k.x + k.w, k.y + k.h)
             fill.color = if (pressed) colorKey else colorHighlight
@@ -349,7 +349,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
                 val hint = if (mode.pad) Accents.ofPad(k.text, mode) else null
                 // a key with a symbol carries its letter a little smaller and higher, so the symbol has the corner to itself
                 text.color = ink
-                text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.6f)
+                text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.56f)
                 val s = if (mode == Mode.LETTERS && shift != Shift.OFF) k.text.uppercase() else k.text
                 val lift = if (hint != null) k.h * LETTER_LIFT else 0f
                 c.drawText(s, cx, cy - (text.descent() + text.ascent()) / 2 - lift, text)
@@ -366,7 +366,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
                 } else if (!mode.pad && Accents.of(k.text, false) != null) {
                     // a digit or a sign with more characters held on it
                     fill.color = colorHint
-                    moreDots(c, k.x + k.w - 4 * d, k.y + k.h - 5 * d, d, fill)
+                    // Tiny long-press indicators hidden for RC-style appearance
                 }
             }
             KType.SPACE, KType.MODE, KType.ENTER -> {
@@ -374,6 +374,16 @@ class KeyboardView(ctx: Context) : View(ctx) {
                 text.textSize = keyH * 0.36f
                 val s = when (k.type) { KType.ENTER -> enterLabel; else -> k.label }
                 c.drawText(s, cx, cy - (text.descent() + text.ascent()) / 2, text)
+                if (k.type == KType.SPACE) {
+                    text.color = colorHint
+                    text.textSize = k.h * 0.18f
+                    c.drawText(
+                        "A",
+                        k.x + k.w - 13 * d,
+                        k.y + k.h - 5 * d,
+                        text
+                    )
+                }
             }
             KType.SHIFT -> drawShift(c, cx, cy, ink, shift)
             KType.DELETE -> drawDelete(c, cx, cy, ink)
@@ -679,7 +689,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         /** A letter key's symbol: its size, and its distance from the key's bottom, in key heights; the letter above it. */
         const val HINT_SIZE = 0.23f
         const val HINT_BOTTOM = 0.05f
-        const val LETTER_WITH_HINT = 0.57f
+        const val LETTER_WITH_HINT = 0.53f
         const val LETTER_LIFT = 0.03f
         /** How far below the line a letter must reach, in its own size, to count as having a tail. */
         const val TAIL = 0.12f
