@@ -60,9 +60,9 @@ class KeyboardView(ctx: Context) : View(ctx) {
     private val dark = true
     private val d = resources.displayMetrics.density
 
-    val colorBg = if (dark) Color.parseColor("#2A2A2C") else Color.parseColor("#D1D3D9")
-    val colorKey = if (dark) Color.parseColor("#6E6E70") else Color.WHITE
-    val colorSpecial = if (dark) Color.parseColor("#464648") else Color.parseColor("#ADB3BC")
+    val colorBg = if (dark) Color.parseColor("#1C1C1E") else Color.parseColor("#D1D3D9")
+    val colorKey = if (dark) Color.parseColor("#404043") else Color.WHITE
+    val colorSpecial = if (dark) Color.parseColor("#404043") else Color.parseColor("#ADB3BC")
     val colorText = if (dark) Color.WHITE else Color.BLACK
     val colorShadow = if (dark) Color.parseColor("#1A1A1C") else Color.parseColor("#898A8D")
     private val colorHighlight = Color.parseColor("#007AFF")
@@ -333,7 +333,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
             drawReturn(c, k.x + k.w / 2, k.y + k.h / 2, if (pressed) colorText else Color.WHITE)
             return
         }
-        val kr = 5 * d
+        val kr = 7 * d
         rect.set(k.x, k.y + d, k.x + k.w, k.y + k.h + d)
         fill.color = colorShadow
         c.drawRoundRect(rect, kr, kr, fill)
