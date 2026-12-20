@@ -17,7 +17,6 @@ class HomeActivity : Activity() {
             R.id.card_appearance,
             R.id.card_keyboards,
             R.id.card_typing,
-            R.id.card_emojis,
             R.id.card_backup,
             R.id.card_about
         )
@@ -29,5 +28,11 @@ class HomeActivity : Activity() {
                 )
             }
         }
+        findViewById<View>(R.id.card_emojis).setOnClickListener {
+    startActivity(
+        Intent(this, EmojiSettingsActivity::class.java)
+    )
+        }
+        
     }
 }
