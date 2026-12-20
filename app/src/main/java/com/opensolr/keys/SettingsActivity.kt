@@ -247,6 +247,7 @@ class SettingsActivity : Activity() {
     private companion object {
         val SECTIONS = listOf(
             Triple("setup", R.id.head_setup, R.id.body_setup),
+            Triple("appearance", R.id.head_appearance, R.id.body_appearance),
             Triple("autocorrect", R.id.head_autocorrect, R.id.body_autocorrect),
             Triple("size", R.id.head_size, R.id.body_size),
             Triple("keys", R.id.head_keys, R.id.body_keys),
