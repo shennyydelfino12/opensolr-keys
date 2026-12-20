@@ -199,7 +199,7 @@ class DockView(
     private fun radiusOf(r: RectF) = minOf(CELL_RADIUS * d, r.height() / 2)
     private fun iconOf(r: RectF) = minOf(ICON * d, r.height() * 0.8f)
 
-    private val buttons = intArrayOf(EMOJI, HIDE)
+    private val buttons = intArrayOf(HIDE)
     private val shapes = if (shape == null) IntArray(0) else IntArray(Shape.entries.size) { SHAPES + it }
     private val chosen = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CHOSEN }
     private val group = RectF()
