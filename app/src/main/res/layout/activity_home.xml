@@ -26,6 +26,17 @@
             android:textColor="#FFC0C0C0"
             android:textSize="15sp"
             android:layout_marginTop="4dp" />
-
+        <TextView
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:layout_marginTop="32dp"
+    android:gravity="center_vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:text="Appearance"
+    android:textColor="#FFF5F5F7"
+    android:textSize="18sp"
+    android:background="@drawable/section_head" />
+        
     </LinearLayout>
 </ScrollView>
