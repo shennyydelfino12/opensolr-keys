@@ -13,7 +13,7 @@ class HomeActivity : Activity() {
         Bars.underBars(window)
         setContentView(R.layout.activity_home)
 
-        val cards = listOf(
+        val cards = listOf<Int>(
                                             )
 
         for (card in cards) {
