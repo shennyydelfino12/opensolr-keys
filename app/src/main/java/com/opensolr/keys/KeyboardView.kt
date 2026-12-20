@@ -328,7 +328,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
             fill.color = colorKey
             c.drawRoundRect(rect, er, er, fill)
             rect.set(k.x, k.y, k.x + k.w, k.y + k.h)
-            fill.color = if (pressed) colorKey else colorHighlight
+            fill.color = if (pressed) colorHighlight else colorKey
             c.drawRoundRect(rect, er, er, fill)
             drawReturn(c, k.x + k.w / 2, k.y + k.h / 2, if (pressed) colorText else Color.WHITE)
             return

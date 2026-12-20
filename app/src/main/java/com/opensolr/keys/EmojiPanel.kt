@@ -49,7 +49,7 @@ class EmojiPanel(
 
         grid.numColumns = 7
         grid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
-        grid.setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
+        grid.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
         grid.isVerticalScrollBarEnabled = false
         grid.setOnItemClickListener { _, _, pos, _ -> onEmoji(grid.adapter.getItem(pos) as String) }
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0).apply { weight = 1f })

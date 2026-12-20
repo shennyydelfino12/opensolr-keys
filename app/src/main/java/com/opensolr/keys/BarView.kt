@@ -42,7 +42,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private val chipH = 26 * d
     private val pad = 12 * d
     private val gap = 6 * d
-    private val radius = 5 * d
+    private val radius = 7 * d
 
     private fun paint(sp: Float, bold: Boolean = false, color: Int = ink) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
