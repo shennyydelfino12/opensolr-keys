@@ -50,6 +50,10 @@
     android:name=".EmojiSettingsActivity"
     android:exported="false"
     android:label="Emojis &amp; Fonts" />
+        <activity
+            android:name=".AppearanceActivity"
+            android:exported="false"
+            android:label="Appearance" />
 
         <activity
     android:name=".SettingsActivity"

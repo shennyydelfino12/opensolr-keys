@@ -14,7 +14,6 @@ class HomeActivity : Activity() {
         setContentView(R.layout.activity_home)
 
         val cards = listOf(
-            R.id.card_appearance,
             R.id.card_keyboards,
             R.id.card_typing,
             R.id.card_backup,
@@ -33,6 +32,12 @@ class HomeActivity : Activity() {
         Intent(this, EmojiSettingsActivity::class.java)
     )
         }
+                findViewById<View>(R.id.card_appearance).setOnClickListener {
+            startActivity(
+                Intent(this, AppearanceActivity::class.java)
+            )
+        }
+
         
     }
 }
