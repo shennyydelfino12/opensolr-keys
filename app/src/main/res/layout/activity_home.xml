@@ -59,6 +59,42 @@
     android:textColor="#FFF5F5F7"
     android:textSize="18sp"
     android:background="@drawable/section_head" />
+        <TextView
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:layout_marginTop="12dp"
+    android:gravity="center_vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:text="Emojis &amp; Fonts"
+    android:textColor="#FFF5F5F7"
+    android:textSize="18sp"
+    android:background="@drawable/section_head" />
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:layout_marginTop="12dp"
+    android:gravity="center_vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:text="Backup &amp; Restore"
+    android:textColor="#FFF5F5F7"
+    android:textSize="18sp"
+    android:background="@drawable/section_head" />
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:layout_marginTop="12dp"
+    android:gravity="center_vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:text="About Luvette"
+    android:textColor="#FFF5F5F7"
+    android:textSize="18sp"
+    android:background="@drawable/section_head" />
+
 
         
     </LinearLayout>
