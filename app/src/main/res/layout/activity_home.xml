@@ -26,7 +26,9 @@
             android:textColor="#FFC0C0C0"
             android:textSize="15sp"
             android:layout_marginTop="4dp" />
+        
         <TextView
+    android:id="@+id/card_appearance"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:layout_marginTop="32dp"
@@ -37,7 +39,9 @@
     android:textColor="#FFF5F5F7"
     android:textSize="18sp"
     android:background="@drawable/section_head" />
+        
         <TextView
+    android:id="@+id/card_keyboards"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:layout_marginTop="12dp"
@@ -48,7 +52,9 @@
     android:textColor="#FFF5F5F7"
     android:textSize="18sp"
     android:background="@drawable/section_head" />
+        
         <TextView
+    android:id="@+id/card_typing"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:layout_marginTop="12dp"
@@ -59,7 +65,9 @@
     android:textColor="#FFF5F5F7"
     android:textSize="18sp"
     android:background="@drawable/section_head" />
+        
         <TextView
+    android:id="@+id/card_emojis"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:layout_marginTop="12dp"
@@ -71,7 +79,8 @@
     android:textSize="18sp"
     android:background="@drawable/section_head" />
 
-<TextView
+        <TextView
+    android:id="@+id/card_backup"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:layout_marginTop="12dp"
@@ -83,7 +92,8 @@
     android:textSize="18sp"
     android:background="@drawable/section_head" />
 
-<TextView
+        <TextView
+    android:id="@+id/card_about"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:layout_marginTop="12dp"
