@@ -3,6 +3,7 @@ package com.opensolr.keys
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 
 class HomeActivity : Activity() {
 
@@ -11,9 +12,22 @@ class HomeActivity : Activity() {
 
         Bars.underBars(window)
         setContentView(R.layout.activity_home)
-    }
 
-    private fun openSettings() {
-        startActivity(Intent(this, SettingsActivity::class.java))
+        val cards = listOf(
+            R.id.card_appearance,
+            R.id.card_keyboards,
+            R.id.card_typing,
+            R.id.card_emojis,
+            R.id.card_backup,
+            R.id.card_about
+        )
+
+        for (card in cards) {
+            findViewById<View>(card).setOnClickListener {
+                startActivity(
+                    Intent(this, SettingsActivity::class.java)
+                )
+            }
+        }
     }
 }
