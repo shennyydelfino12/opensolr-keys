@@ -4,7 +4,6 @@
     android:layout_height="match_parent"
     android:background="#FF0B0B0F"
     android:fillViewport="true">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -13,10 +12,9 @@
         android:paddingEnd="24dp"
         android:paddingTop="32dp"
         android:paddingBottom="40dp">
-
         <TextView
             android:id="@+id/backup_back"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="48dp"
             android:gravity="center_vertical"
             android:text="‹  Back"
@@ -24,7 +22,6 @@
             android:textSize="18sp"
             android:clickable="true"
             android:focusable="true" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -33,32 +30,68 @@
             android:textColor="#FFF6F6F8"
             android:textSize="32sp"
             android:fontFamily="sans-serif-light" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:layout_marginBottom="32dp"
             android:text="Your preferences, safely preserved."
             android:textColor="#FFB7B7C1"
             android:textSize="15sp" />
 
-
         <TextView
-            android:id="@+id/backup_open_settings"
+            android:id="@+id/export_settings"
             android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:layout_marginTop="35dp"
+            android:layout_height="76dp"
+            android:layout_marginTop="14dp"
             android:gravity="center_vertical"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:text="Backup &amp; Restore Settings"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:text="Export settings"
             android:textColor="#FFF4F4F7"
             android:textSize="18sp"
             android:background="@drawable/section_head"
             android:clickable="true"
             android:focusable="true" />
 
+        <TextView
+            android:id="@+id/import_settings"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:text="Import settings"
+            android:textColor="#FFF4F4F7"
+            android:textSize="18sp"
+            android:background="@drawable/section_head"
+            android:clickable="true"
+            android:focusable="true" />
 
+        <TextView
+            android:id="@+id/reset_settings"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:text="Restore defaults"
+            android:textColor="#FFF4F4F7"
+            android:textSize="18sp"
+            android:background="@drawable/section_head"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/backup_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textColor="#FFB7B7C1"
+            android:textSize="14sp"
+            android:visibility="gone" />
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -68,6 +101,5 @@
             android:textColor="#FF898994"
             android:textSize="11sp"
             android:letterSpacing="0.15" />
-
     </LinearLayout>
 </ScrollView>

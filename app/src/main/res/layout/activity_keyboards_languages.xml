@@ -4,7 +4,6 @@
     android:layout_height="match_parent"
     android:background="#FF0B0B0F"
     android:fillViewport="true">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -13,10 +12,9 @@
         android:paddingEnd="24dp"
         android:paddingTop="32dp"
         android:paddingBottom="40dp">
-
         <TextView
-            android:id="@+id/keyboards_back"
-            android:layout_width="wrap_content"
+            android:id="@+id/keyboards_languages_back"
+            android:layout_width="match_parent"
             android:layout_height="48dp"
             android:gravity="center_vertical"
             android:text="‹  Back"
@@ -24,59 +22,76 @@
             android:textSize="18sp"
             android:clickable="true"
             android:focusable="true" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="40dp"
             android:text="Keyboards &amp; Languages"
             android:textColor="#FFF6F6F8"
-            android:textSize="30sp"
+            android:textSize="32sp"
             android:fontFamily="sans-serif-light" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Make every word feel effortless."
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="32dp"
+            android:text="Choose how Luvette works for you."
             android:textColor="#FFB7B7C1"
-            android:textSize="15sp"
-            android:fontFamily="sans-serif-light" />
+            android:textSize="15sp" />
 
         <TextView
+            android:id="@+id/enable_keyboard"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="48dp"
-            android:layout_marginBottom="14dp"
-            android:text="KEYBOARD SETTINGS"
-            android:textColor="#FFAFAFBA"
-            android:textSize="12sp"
-            android:letterSpacing="0.15" />
-
-        <TextView
-            android:id="@+id/keyboards_open_settings"
-            android:layout_width="match_parent"
-            android:layout_height="88dp"
+            android:layout_height="76dp"
+            android:layout_marginTop="14dp"
             android:gravity="center_vertical"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:text="Keyboard Preferences  ›"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:text="Enable keyboard"
             android:textColor="#FFF4F4F7"
             android:textSize="18sp"
-            android:fontFamily="sans-serif-light"
             android:background="@drawable/section_head"
             android:clickable="true"
             android:focusable="true" />
 
         <TextView
+            android:id="@+id/choose_keyboard"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:text="Choose keyboard"
+            android:textColor="#FFF4F4F7"
+            android:textSize="18sp"
+            android:background="@drawable/section_head"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <CheckBox
+            android:id="@+id/language_en"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Manage your keyboard languages, layout, and typing preferences."
-            android:textColor="#FFAAAAAF"
-            android:textSize="15sp"
-            android:lineSpacingExtra="5dp" />
+            android:minHeight="64dp"
+            android:layout_marginTop="12dp"
+            android:padding="16dp"
+            android:text="English"
+            android:textColor="#FFF4F4F7"
+            android:textSize="16sp"
+            android:background="@drawable/section_head" />
 
+        <CheckBox
+            android:id="@+id/language_ro"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="64dp"
+            android:layout_marginTop="12dp"
+            android:padding="16dp"
+            android:text="Romanian"
+            android:textColor="#FFF4F4F7"
+            android:textSize="16sp"
+            android:background="@drawable/section_head" />
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -86,6 +101,5 @@
             android:textColor="#FF898994"
             android:textSize="11sp"
             android:letterSpacing="0.15" />
-
     </LinearLayout>
 </ScrollView>
