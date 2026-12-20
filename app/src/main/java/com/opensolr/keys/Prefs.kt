@@ -11,6 +11,10 @@ class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("keys", Context.MODE_PRIVATE)
     private val uses = ctx.getSharedPreferences(Learned.FILE, Context.MODE_PRIVATE)
 
+    var appTheme: String
+        get() = sp.getString("app_theme", "midnight_silver") ?: "midnight_silver"
+        set(v) = sp.edit().putString("app_theme", v).apply()
+
     var sizePercent: Int
         get() = sp.getInt("size", 100)
         set(v) = sp.edit().putInt("size", v).apply()
