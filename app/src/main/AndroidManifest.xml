@@ -46,6 +46,10 @@
         <category android:name="android.intent.category.LAUNCHER" />
     </intent-filter>
 </activity>
+<activity
+    android:name=".EmojiSettingsActivity"
+    android:exported="false"
+    android:label="Emojis &amp; Fonts" />
 
         <activity
     android:name=".SettingsActivity"
