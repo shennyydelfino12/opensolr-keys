@@ -12,6 +12,7 @@ class HomeActivity : Activity() {
 
         Bars.underBars(window)
         setContentView(R.layout.activity_home)
+        LiquidMotion.bindHome(this)
 
         val cards = listOf<Int>(
                                             )
