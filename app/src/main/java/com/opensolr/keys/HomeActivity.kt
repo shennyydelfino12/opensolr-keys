@@ -14,7 +14,6 @@ class HomeActivity : Activity() {
         setContentView(R.layout.activity_home)
 
         val cards = listOf(
-            R.id.card_keyboards,
             R.id.card_typing,
             R.id.card_backup,
             R.id.card_about
@@ -35,6 +34,11 @@ class HomeActivity : Activity() {
                 findViewById<View>(R.id.card_appearance).setOnClickListener {
             startActivity(
                 Intent(this, AppearanceActivity::class.java)
+            )
+        }
+        findViewById<View>(R.id.card_keyboards).setOnClickListener {
+            startActivity(
+                Intent(this, KeyboardsLanguagesActivity::class.java)
             )
         }
 

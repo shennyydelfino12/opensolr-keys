@@ -54,6 +54,10 @@
             android:name=".AppearanceActivity"
             android:exported="false"
             android:label="Appearance" />
+            <activity
+            android:name=".KeyboardsLanguagesActivity"
+            android:exported="false"
+            android:label="Keyboards &amp; Languages" />
 
         <activity
     android:name=".SettingsActivity"
