@@ -77,7 +77,38 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private var velocity: VelocityTracker? = null
 
     /** Shows [list]; [home] puts the row back at its start. */
+    private var liquidExpanded = false
+    private var liquidInitialized = false
+
     fun show(list: List<Item>, home: Boolean) {
+        val expanded = list.firstOrNull()?.label == "‹"
+        val animateChange = liquidInitialized &&
+            expanded != liquidExpanded
+
+        liquidExpanded = expanded
+        liquidInitialized = true
+
+        if (animateChange) {
+            animate().cancel()
+
+            pivotX = 18f * d
+            pivotY = height / 2f
+
+            scaleX = if (expanded) 0.86f else 1.08f
+            alpha = 0.55f
+
+            animate()
+                .scaleX(1f)
+                .alpha(1f)
+                .setDuration(if (expanded) 300L else 260L)
+                .setInterpolator(
+                    android.view.animation.PathInterpolator(
+                        0.2f, 0f, 0.2f, 1f
+                    )
+                )
+                .start()
+        }
+
         items = list
         place()
         if (home) { scroller.forceFinished(true); scrollTo(0, 0) } else scrollTo(min(scrollX, maxScroll()), 0)

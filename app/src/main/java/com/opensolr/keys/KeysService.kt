@@ -1524,6 +1524,7 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
 
         panel.refresh()
         panel.visibility = View.VISIBLE
+        bar.visibility = View.GONE
         kb.visibility = View.INVISIBLE
         panelOpen = true
         updateBar()
@@ -1531,6 +1532,7 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
 
     private fun hideClipboardPanel() {
         clipboardPanel?.visibility = View.GONE
+        bar.visibility = View.VISIBLE
 
         if (::kb.isInitialized) {
             kb.visibility = View.VISIBLE

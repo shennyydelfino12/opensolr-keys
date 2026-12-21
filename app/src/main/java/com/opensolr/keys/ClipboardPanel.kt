@@ -86,7 +86,7 @@ class ClipboardPanel(
     private fun shape(): GradientDrawable =
         GradientDrawable().apply {
             setColor(cardColor)
-            cornerRadius = dp(12).toFloat()
+            cornerRadius = dp(14).toFloat()
         }
 
     private fun button(
@@ -94,7 +94,7 @@ class ClipboardPanel(
         action: () -> Unit
     ): Button = Button(context).apply {
         text = label
-        textSize = 12f
+        textSize = 11f
         isAllCaps = false
         setTextColor(Color.WHITE)
         background = shape()
@@ -159,7 +159,7 @@ class ClipboardPanel(
                 }
                 refresh()
             },
-            LayoutParams(0, dp(36), 1f)
+            LayoutParams(0, dp(30), 1f)
         )
 
         actions.addView(
@@ -167,7 +167,7 @@ class ClipboardPanel(
                 history.delete(entry.text)
                 refresh()
             },
-            LayoutParams(0, dp(36), 1f)
+            LayoutParams(0, dp(30), 1f)
         )
 
         box.addView(actions)
