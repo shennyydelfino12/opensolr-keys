@@ -192,7 +192,6 @@ class EmojiPanel(
             updateCategoryHighlight()
         }
 
-        applyLiquidMotion()
         show(current)
     }
 
@@ -224,41 +223,6 @@ class EmojiPanel(
         }
     }
 
-
-    // Luvette liquid emoji motion.
-    private fun applyLiquidMotion() {
-        emojiScroll.setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    emojiColumns.animate().cancel()
-                    emojiColumns.scaleX = 1f
-                    emojiColumns.scaleY = 1f
-                    false
-                }
-
-                MotionEvent.ACTION_MOVE -> {
-                    emojiColumns.scaleX = 1.012f
-                    emojiColumns.scaleY = 0.988f
-                    false
-                }
-
-                MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_CANCEL -> {
-                    emojiColumns.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(420L)
-                        .setInterpolator(
-                            android.view.animation.OvershootInterpolator(2.5f)
-                        )
-                        .start()
-                    false
-                }
-
-                else -> false
-            }
-        }
-    }
 
     private fun updateCategoryHighlight() {
         if (categoryStarts.isEmpty()) return
