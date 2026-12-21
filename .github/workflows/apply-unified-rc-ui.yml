@@ -13,56 +13,42 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: polish/rc-keyboard-unified
-      - name: Apply and validate coordinated UI changes
+      - name: Apply coordinated suggestion and bottom row changes
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           bar = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
           layout = Path('app/src/main/java/com/opensolr/keys/Layouts.kt')
-          b = bar.read_text()
-          l = layout.read_text()
-          def change(src, old, new, label):
-              n = src.count(old)
-              if n != 1: raise SystemExit(f'{label}: expected 1 match, found {n}')
-              return src.replace(old, new, 1)
-          # Keep the existing toolbar height and draw all words inside its visible band.
-          b = change(b, 'private val chipH = 26 * d', 'private val chipH = 26 * d', 'chip height')
-          b = change(b, 'private val wordPaint = paint(17f)', 'private val wordPaint = paint(16f)', 'word font')
-          b = change(b, 'val toggleWidth = 32 * d', 'val toggleWidth = 36 * d', 'toggle width')
-          b = change(b, 'c.save(); c.clipPath(bandClip)', 'c.save(); c.clipRect(band)', 'clip area')
-          old = '''val baseline = top -
-                        (labelPaint.ascent() + labelPaint.descent()) / 2f'''
-          new = '''val baseline = band.centerY() -
-                        (labelPaint.ascent() + labelPaint.descent()) / 2f'''
-          b = change(b, old, new, 'three-word baseline')
-          old = '''val baseline = top -
-                            (p.ascent() + p.descent()) / 2f'''
-          new = '''val baseline = band.centerY() -
-                            (p.ascent() + p.descent()) / 2f'''
-          b = change(b, old, new, 'mixed-word baseline')
-          # Word predictions should occupy the row without emoji chips crowding them.
-          b = change(b, '        items = list\n        place()', '''        items = if (list.any { it.kind == Kind.WORD }) {
+          b, l = bar.read_text(), layout.read_text()
+          def replace_once(s, old, new):
+              if s.count(old) != 1:
+                  raise SystemExit(f'Expected one match, got {s.count(old)}: {old}')
+              return s.replace(old, new, 1)
+          b = replace_once(b, 'private val wordPaint = paint(17f)', 'private val wordPaint = paint(16f)')
+          b = replace_once(b, 'val toggleWidth = 32 * d', 'val toggleWidth = 36 * d')
+          b = replace_once(b, 'c.save(); c.clipPath(bandClip)', 'c.save(); c.clipRect(band)')
+          b = replace_once(b, 'val baseline = top -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f', 'val baseline = band.centerY() -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f')
+          b = replace_once(b, 'val baseline = top -\n                            (p.ascent() + p.descent()) / 2f', 'val baseline = band.centerY() -\n                            (p.ascent() + p.descent()) / 2f')
+          b = replace_once(b, '        items = list\n        place()', '''        items = if (list.any { it.kind == Kind.WORD }) {
             list.filter { it.kind == Kind.WORD || it.kind == Kind.PAGE }.take(4)
         } else list
-        place()''', 'word priority')
-          b = change(b, '''                        l.text,
+        place()''')
+          b = replace_once(b, '''                        l.text,
                         l.x + l.w / 2f,
                         baseline,
                         labelPaint''', '''                        TextUtils.ellipsize(l.text, labelPaint, (l.w - 12f * d).coerceAtLeast(0f), TextUtils.TruncateAt.END).toString(),
                         l.x + l.w / 2f,
                         baseline,
-                        labelPaint''', 'truncate long words')
-          # Balanced bottom row without changing any key actions or touch geometry algorithms.
-          l = change(l, 'Key(KType.MODE, modeLabel, weight = 1.1f)', 'Key(KType.MODE, modeLabel, weight = 1.20f)', 'mode key')
-          l = change(l, 'Key(KType.EMOJI, "", weight = 0.95f)', 'Key(KType.EMOJI, "", weight = 1.00f)', 'emoji key')
-          l = change(l, 'Key(KType.ENTER, "\\n", "return", weight = 1.35f)', 'Key(KType.ENTER, "\\n", "return", weight = 1.45f)', 'enter key')
+                        labelPaint''')
+          l = replace_once(l, 'Key(KType.MODE, modeLabel, weight = 1.1f)', 'Key(KType.MODE, modeLabel, weight = 1.20f)')
+          l = replace_once(l, 'Key(KType.EMOJI, "", weight = 0.95f)', 'Key(KType.EMOJI, "", weight = 1.00f)')
+          l = replace_once(l, 'Key(KType.ENTER, "\\n", "return", weight = 1.35f)', 'Key(KType.ENTER, "\\n", "return", weight = 1.45f)')
           bar.write_text(b)
           layout.write_text(l)
           PY
           git diff --check
-      - name: Commit UI updates
-        shell: bash
+      - name: Commit coordinated UI update
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
