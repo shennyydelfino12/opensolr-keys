@@ -105,6 +105,8 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
     private var clipText: String? = null
     private var clipSensitive = false
     private var clipKnown = false
+    private val clipboardHistory = ClipboardHistory()
+
     private val onClipChange = android.content.ClipboardManager.OnPrimaryClipChangedListener {
         work.post {
             dismissedClip = null
@@ -137,6 +139,7 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
     @Volatile private var viewReady = false
     /** The emoji panel is open (set on the keys' thread, read on the text thread). */
     @Volatile private var panelOpen = false
+    private var clipboardPanel: ClipboardPanel? = null
     private val barNow = Runnable { barQueued = false; buildBar() }
     /** The text around the cursor, kept by the keyboard itself: a key never waits for the app to answer. */
     private val around = Around()
@@ -1118,7 +1121,13 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
                     )
                 )
 
-                // Clipboard shortcut removed from expanded tools.
+                items.add(
+                    BarView.Item(
+                        BarView.Kind.PAGE,
+                        "📋 Clipboard",
+                        { showClipboardPanel() }
+                    )
+                )
 
                 items.add(
                     BarView.Item(
@@ -1183,6 +1192,19 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
     })
 
     /** The clipboard as the bar offers it, read again only when it changed or a field opened, never at every key. */
+    private fun captureClipboardHistory() {
+        // Read only when Clipboard 2.0 is opened.
+        clipKnown = false
+        clipNow()
+
+        if (clipSensitive) return
+
+        val text = clipText ?: return
+        if (text.isBlank()) return
+
+        clipboardHistory.add(text, sensitive = false)
+    }
+
     private fun clipNow(): String? {
         if (!clipKnown) {
             clipKnown = true
@@ -1466,7 +1488,62 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
     }
 
     /** Keys' thread. */
+    private fun showClipboardPanel() {
+        // Close emoji mode before opening clipboard.
+        if (emojiPanel?.visibility == View.VISIBLE) {
+            hideEmoji()
+        }
+
+        captureClipboardHistory()
+
+        val panel = clipboardPanel ?: ClipboardPanel(
+            this,
+            clipboardHistory,
+            { text ->
+                currentInputConnection?.let { ic ->
+                    write(ic, text)
+                }
+                hideClipboardPanel()
+            },
+            { hideClipboardPanel() }
+        ).also {
+            clipboardPanel = it
+            content.addView(
+                it,
+                android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    kb.keyboardHeight()
+                )
+            )
+        }
+
+        panel.layoutParams?.let { params ->
+            params.height = kb.keyboardHeight()
+            panel.layoutParams = params
+        }
+
+        panel.refresh()
+        panel.visibility = View.VISIBLE
+        kb.visibility = View.INVISIBLE
+        panelOpen = true
+        updateBar()
+    }
+
+    private fun hideClipboardPanel() {
+        clipboardPanel?.visibility = View.GONE
+
+        if (::kb.isInitialized) {
+            kb.visibility = View.VISIBLE
+        }
+
+        panelOpen = false
+        updateBar()
+    }
+
     private fun showEmoji() {
+        if (clipboardPanel?.visibility == View.VISIBLE) {
+            hideClipboardPanel()
+        }
         kb.dismissPopups()
         // exactly the keys' height: the keyboard keeps its size when the emoji take the place of the keys
         val panel = emojiPanel ?: EmojiPanel(this, kb, kb.keyboardHeight(), { prefs.recentEmoji }, { e ->
