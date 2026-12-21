@@ -1077,6 +1077,13 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
     private var clipLine = ""
 
     /** Puts [p] on the bar: the list is made here, the keys' thread only draws it. */
+    private var toolsExpanded = false
+
+    private fun toggleTools() {
+        toolsExpanded = !toolsExpanded
+        updateBar()
+    }
+
     private fun showBar(p: Plan) {
         val empty = p.search == null && p.fix == null && p.add == null && p.added == null && p.words.isEmpty() && p.emojis.isEmpty()
         val clip = clipNow()
@@ -1098,6 +1105,67 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
             // suggestions on the bar: the clipboard stays, at the right end after them, until its × is tapped
             if (clip != null && emojiSearch == null && !panelOpen) items.add(clipItem(clip))
         }
+        // Luvette expandable toolbar.
+        if (emojiSearch == null && !panelOpen) {
+            if (toolsExpanded) {
+                items.clear()
+
+                items.add(
+                    BarView.Item(
+                        BarView.Kind.PAGE,
+                        "‹ Back",
+                        { toggleTools() }
+                    )
+                )
+
+                clipNow()?.let { clip ->
+                    items.add(clipItem(clip))
+                }
+
+                items.add(
+                    BarView.Item(
+                        BarView.Kind.PAGE,
+                        "Settings",
+                        {
+                            startActivity(
+                                android.content.Intent(
+                                    this,
+                                    HomeActivity::class.java
+                                ).addFlags(
+                                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                )
+                            )
+                        }
+                    )
+                )
+                items.add(
+                    BarView.Item(
+                        BarView.Kind.PAGE,
+                        "Resize",
+                        {
+                            startActivity(
+                                android.content.Intent(
+                                    this,
+                                    TypingSuggestionsActivity::class.java
+                                ).addFlags(
+                                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                )
+                            )
+                        }
+                    )
+                )
+            } else {
+                items.add(
+                    0,
+                    BarView.Item(
+                        BarView.Kind.PAGE,
+                        "☰",
+                        { toggleTools() }
+                    )
+                )
+            }
+        }
+
         val home = p.home
         main.post { if (viewReady) bar.show(items, home) }
     }

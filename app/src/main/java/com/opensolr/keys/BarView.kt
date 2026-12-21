@@ -99,6 +99,41 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         if (w <= 0f) return
         val out = ArrayList<Laid>(items.size)
 
+        // Luvette tools toggle plus three word suggestions.
+        if (items.size == 4 &&
+            items[0].kind == Kind.PAGE &&
+            items.drop(1).all { it.kind == Kind.WORD }) {
+
+            val toggleWidth = 42 * d
+            val section = (w - toggleWidth) / 3f
+
+            out.add(
+                Laid(
+                    items[0],
+                    0f,
+                    toggleWidth,
+                    items[0].label,
+                    -1f
+                )
+            )
+
+            for (index in 1..3) {
+                out.add(
+                    Laid(
+                        items[index],
+                        toggleWidth + (index - 1) * section,
+                        section,
+                        items[index].label,
+                        -1f
+                    )
+                )
+            }
+
+            laid = out
+            contentW = w
+            return
+        }
+
         // RC-style equal-width layout for three word suggestions.
         if (items.size == 3 && items.all { it.kind == Kind.WORD }) {
             val section = w / 3f
@@ -143,7 +178,11 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                     out.add(Laid(it, x, tw + cw, it.label, x + tw)); x += tw + cw + gap
                 }
                 else -> {
-                    val cw = 20 * d + paintOf(it.kind).measureText(it.label)
+                    val cw = if (it.kind == Kind.SEARCH) {
+                    max(20 * d + paintOf(it.kind).measureText(it.label), w * 0.65f)
+                } else {
+                    20 * d + paintOf(it.kind).measureText(it.label)
+                }
                     out.add(Laid(it, x, cw, it.label, -1f)); x += cw + gap
                 }
             }
@@ -181,8 +220,12 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         for (l in laid) {
             val pressed = l === held
             // RC-style three-section suggestion appearance.
-                if (laid.size == 3 &&
-                    laid.all { it.item.kind == Kind.WORD }) {
+                if (l.item.kind == Kind.WORD &&
+                    ((laid.size == 3 &&
+                    laid.all { it.item.kind == Kind.WORD }) ||
+                    (laid.size == 4 &&
+                    laid[0].item.kind == Kind.PAGE &&
+                    laid.drop(1).all { it.item.kind == Kind.WORD }))) {
 
                     val labelPaint = Paint(wordPaint).apply {
                         color = android.graphics.Color.WHITE
@@ -286,7 +329,16 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                     } else {
                         rect.set(l.x, top, l.x + l.w, top + chipH)
                         fill.color = if (pressed) pressColor else keyColor
-                        c.drawRoundRect(rect, radius, radius, fill)
+                        val corner = if (l.item.kind == Kind.SEARCH) chipH / 2f else radius
+                        c.drawRoundRect(rect, corner, corner, fill)
+                        if (l.item.kind == Kind.SEARCH) {
+                            val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                style = Paint.Style.STROKE
+                                strokeWidth = 0.8f * d
+                                color = android.graphics.Color.parseColor("#66666B")
+                            }
+                            c.drawRoundRect(rect, corner, corner, outline)
+                        }
                         text(c, l.text, l.x + 10 * d, top, paintOf(l.item.kind))
                     }
                 }
