@@ -223,7 +223,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                 when (l.item.kind) {
                 Kind.FIX -> {
                     rect.set(l.x, top, l.x + l.w, top + chipH)
-                    fill.color = FIX_RED; c.drawRoundRect(rect, radius, radius, fill)
+                    fill.color = keyColor; c.drawRoundRect(rect, radius, radius, fill)
                     line.color = FIX_RED_EDGE; line.strokeWidth = 1.5f * d
                     rect.inset(0.75f * d, 0.75f * d); c.drawRoundRect(rect, radius, radius, line)
                     text(c, l.text, l.x + 12 * d, top, fixPaint)
@@ -254,10 +254,41 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                     text(c, l.text, l.x + 10 * d + markPaint.measureText(mark) + 5 * d, top, wordPaint)
                 }
                 else -> {
-                    rect.set(l.x, top, l.x + l.w, top + chipH)
-                    fill.color = if (pressed) pressColor else keyColor
-                    c.drawRoundRect(rect, radius, radius, fill)
-                    text(c, l.text, l.x + 10 * d, top, paintOf(l.item.kind))
+                    if (l.item.kind == Kind.WORD) {
+                        val p = Paint(wordPaint).apply {
+                            color = Color.WHITE
+                            typeface = Typeface.DEFAULT_BOLD
+                            textAlign = Paint.Align.CENTER
+                        }
+
+                        val baseline = top -
+                            (p.ascent() + p.descent()) / 2f
+
+                        c.drawText(
+                            l.text,
+                            l.x + l.w / 2f,
+                            baseline,
+                            p
+                        )
+
+                        if (l != laid.last()) {
+                            line.color = Color.parseColor("#66666B")
+                            line.strokeWidth = 0.8f * d
+                            val dx = l.x + l.w + gap / 2f
+                            c.drawLine(
+                                dx,
+                                top - chipH * 0.32f,
+                                dx,
+                                top + chipH * 0.32f,
+                                line
+                            )
+                        }
+                    } else {
+                        rect.set(l.x, top, l.x + l.w, top + chipH)
+                        fill.color = if (pressed) pressColor else keyColor
+                        c.drawRoundRect(rect, radius, radius, fill)
+                        text(c, l.text, l.x + 10 * d, top, paintOf(l.item.kind))
+                    }
                 }
             }
         }
