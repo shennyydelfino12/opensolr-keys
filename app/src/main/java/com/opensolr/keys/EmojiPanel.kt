@@ -1,389 +1,294 @@
 package com.opensolr.keys
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.BaseAdapter
-import android.widget.FrameLayout
-import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/** Emoji picker shown in place of the keys: category tabs, grid, ABC and delete. */
 class EmojiPanel(
-    ctx: Context, private val kb: KeyboardView, private val heightPx: Int,
+    ctx: Context,
+    private val kb: KeyboardView,
+    private val heightPx: Int,
     private val recent: () -> List<String>,
-    private val onEmoji: (String) -> Unit, private val onAbc: () -> Unit, private val onDelete: () -> Unit
+    private val onEmoji: (String) -> Unit,
+    private val onAbc: () -> Unit,
+    private val onDelete: () -> Unit
 ) : LinearLayout(ctx) {
+
     private val d = resources.displayMetrics.density
-        private val emojiFace: Typeface = EmojiFont.load(ctx)
-    private val grid = GridView(ctx)
-    private val nextGrid = GridView(ctx)
-    private val emojiPages = FrameLayout(ctx)
-    private var emojiSwipeBusy = false
-    private var skipEmojiGlide = false
+    private val emojiFace = EmojiFont.load(ctx)
+
+    private val emojiScroll = HorizontalScrollView(ctx)
+    private val emojiColumns = LinearLayout(ctx)
     private val tabs = LinearLayout(ctx)
-    private var current = if (recent().isNotEmpty()) Emoji.RECENT else Emoji.CATEGORIES[1].first
+
+    private var current =
+        if (recent().isNotEmpty()) Emoji.RECENT
+        else Emoji.CATEGORIES[1].first
+
+    private val rows = 4
 
     init {
         orientation = VERTICAL
         setBackgroundColor(kb.colorBg)
-        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heightPx)
 
-        val scroll = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false }
+        layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            heightPx
+        )
+
+        emojiColumns.orientation = HORIZONTAL
+
+        emojiScroll.isHorizontalScrollBarEnabled = false
+        emojiScroll.isFillViewport = true
+        emojiScroll.isSmoothScrollingEnabled = true
+        emojiScroll.overScrollMode = View.OVER_SCROLL_NEVER
+
+        emojiScroll.addView(
+            emojiColumns,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        addView(
+            emojiScroll,
+            LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        val categoryScroll = HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+        }
+
         tabs.orientation = HORIZONTAL
-        tabs.setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), 0)
+        tabs.setPadding(
+            (6 * d).toInt(),
+            (6 * d).toInt(),
+            (6 * d).toInt(),
+            0
+        )
+
         for ((cat, glyph) in Emoji.CATEGORIES) {
-            val t = TextView(ctx).apply {
-                text = glyph; textSize = 20f; gravity = Gravity.CENTER
-                setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
-                setOnClickListener { show(cat) }
+            val tab = TextView(ctx).apply {
+                text = glyph
+                textSize = 20f
+                gravity = Gravity.CENTER
+
+                setPadding(
+                    (10 * d).toInt(),
+                    (4 * d).toInt(),
+                    (10 * d).toInt(),
+                    (4 * d).toInt()
+                )
+
+                setOnClickListener {
+                    show(cat)
+                }
             }
-            tabs.addView(t, LayoutParams(0, LayoutParams.WRAP_CONTENT).apply { weight = 1f })
-        }
-        scroll.addView(tabs, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-
-        grid.numColumns = 7
-        grid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
-        grid.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
-        grid.isVerticalScrollBarEnabled = false
-
-        // Detect horizontal swipes without replacing emoji taps.
-        var swipeStartX = 0f
-        var swipeStartY = 0f
-
-        var dragStarted = false
-        var neighbor: String? = null
-
-        fun resetPages() {
-            grid.translationX = 0f
-            nextGrid.translationX = 0f
-            nextGrid.visibility = View.GONE
-            dragStarted = false
-            neighbor = null
-            emojiSwipeBusy = false
+            tabs.addView(tab)
         }
 
-        grid.setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    if (emojiSwipeBusy) {
-                        true
-                    } else {
-                        swipeStartX = event.x
-                        swipeStartY = event.y
-                        dragStarted = false
-                        neighbor = null
-                        false
-                    }
-                }
-
-                MotionEvent.ACTION_MOVE -> {
-                    if (emojiSwipeBusy) {
-                        true
-                    } else {
-                        val dx = event.x - swipeStartX
-                        val dy = event.y - swipeStartY
-
-                        if (!dragStarted &&
-                            kotlin.math.abs(dx) > 12f * d &&
-                            kotlin.math.abs(dx) >
-                                kotlin.math.abs(dy) * 1.5f) {
-
-                            val categories =
-                                mutableListOf(Emoji.RECENT)
-
-                            for ((cat, _) in Emoji.CATEGORIES) {
-                                if (cat !in categories) {
-                                    categories.add(cat)
-                                }
-                            }
-
-                            val index = categories.indexOf(current)
-                            val next = index + if (dx < 0) 1 else -1
-
-                            if (next in categories.indices) {
-                                neighbor = categories[next]
-                                fillNextPage(categories[next])
-                                nextGrid.visibility = View.VISIBLE
-                                dragStarted = true
-                            }
-                        }
-
-                        if (dragStarted) {
-                            val width = emojiPages.width.toFloat()
-                            if (width > 0f) {
-                                val move = dx.coerceIn(-width, width)
-                                val side = if (
-                                    move < 0f
-                                ) 1f else -1f
-
-                                grid.translationX = move
-                                nextGrid.translationX =
-                                    move + side * width
-                            }
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                }
-
-                MotionEvent.ACTION_UP -> {
-                    if (!dragStarted) {
-                        false
-                    } else {
-                        val dx = event.x - swipeStartX
-                        val width = emojiPages.width.toFloat()
-                        val complete =
-                            width > 0f &&
-                            kotlin.math.abs(dx) > width * 0.10f &&
-                            neighbor != null
-
-                        emojiSwipeBusy = true
-
-                        val target = if (complete) {
-                            if (dx < 0) -width else width
-                        } else {
-                            0f
-                        }
-
-                        val nextTarget = if (complete) {
-                            0f
-                        } else {
-                            if (dx < 0) width else -width
-                        }
-
-                        grid.animate().translationX(target)
-                            .setDuration(200L).start()
-
-                        nextGrid.animate()
-                            .translationX(nextTarget)
-                            .setDuration(200L)
-                            .withEndAction {
-                                val selected = if (complete) {
-                                    neighbor
-                                } else null
-
-                                resetPages()
-
-                                if (selected != null) {
-                                    skipEmojiGlide = true
-                                    show(selected)
-                                    skipEmojiGlide = false
-                                }
-                            }
-                            .start()
-                        true
-                    }
-                }
-
-                MotionEvent.ACTION_CANCEL -> {
-                    grid.animate().cancel()
-                    nextGrid.animate().cancel()
-                    resetPages()
-                    false
-                }
-
-                else -> false
-            }
-        }
-
-        grid.setOnItemClickListener { _, _, pos, _ ->
-            onEmoji(grid.adapter.getItem(pos) as String)
-        }
-
-        nextGrid.numColumns = 7
-        nextGrid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
-        nextGrid.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
-        nextGrid.isVerticalScrollBarEnabled = false
-        nextGrid.setBackgroundColor(kb.colorBg)
-        nextGrid.visibility = View.GONE
-
-        emojiPages.clipChildren = true
-        emojiPages.addView(
-            grid,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-        emojiPages.addView(
-            nextGrid,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
+        categoryScroll.addView(tabs)
 
         addView(
-            emojiPages,
-            LayoutParams(LayoutParams.MATCH_PARENT, 0).apply {
-                weight = 1f
-            }
-        )
-
-        val bottom = LinearLayout(ctx).apply { orientation = HORIZONTAL }
-        bottom.setPadding((3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt(), (5 * d).toInt())
-        val abc = keyView(context.getString(R.string.s_abc)).apply { setOnClickListener { onAbc() } }
-        val del = keyView("⌫")
-        var repeating = false
-        val repeat = object : Runnable { override fun run() { onDelete(); repeating = true; del.postDelayed(this, 50) } }
-        del.setOnTouchListener { v, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { repeating = false; onDelete(); v.postDelayed(repeat, 350) }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.removeCallbacks(repeat)
-            }
-            true
-        }
-        bottom.addView(abc, LayoutParams(0, (48 * d).roundToInt()).apply { weight = 1f; marginEnd = (6 * d).toInt() })
-        bottom.addView(View(ctx), LayoutParams(0, 1).apply { weight = 3f })
-        bottom.addView(del, LayoutParams(0, (48 * d).roundToInt()).apply { weight = 1f; marginStart = (6 * d).toInt() })
-        // RC-style emoji categories below the grid.
-        addView(
-            scroll,
+            categoryScroll,
             LayoutParams(
                 LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT
             )
         )
-        addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        show(current)
-    }
 
+        val bottom = LinearLayout(ctx).apply {
+            orientation = HORIZONTAL
+        }
 
-    // Luvette horizontal emoji category navigation.
-    private fun swipeEmojiCategory(direction: Int) {
-        val categories = mutableListOf(Emoji.RECENT)
+        bottom.setPadding(
+            (3 * d).toInt(),
+            (8 * d).toInt(),
+            (3 * d).toInt(),
+            (5 * d).toInt()
+        )
 
-        for ((category, _) in Emoji.CATEGORIES) {
-            if (category !in categories) {
-                categories.add(category)
+        val abc = keyView(
+            context.getString(R.string.s_abc)
+        ).apply {
+            setOnClickListener { onAbc() }
+        }
+
+        val del = keyView("⌫")
+
+        val repeat = object : Runnable {
+            override fun run() {
+                onDelete()
+                del.postDelayed(this, 50)
             }
         }
 
-        val index = categories.indexOf(current)
-        if (index < 0) return
+        del.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    onDelete()
+                    v.postDelayed(repeat, 350)
+                }
 
-        val next = (index + direction)
-            .coerceIn(0, categories.lastIndex)
-
-        if (next != index) {
-            show(categories[next])
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> {
+                    v.removeCallbacks(repeat)
+                }
+            }
+            true
         }
+
+        bottom.addView(
+            abc,
+            LayoutParams(
+                0,
+                (48 * d).roundToInt(),
+                1f
+            )
+        )
+
+        bottom.addView(
+            View(ctx),
+            LayoutParams(0, 1, 3f)
+        )
+
+        bottom.addView(
+            del,
+            LayoutParams(
+                0,
+                (48 * d).roundToInt(),
+                1f
+            )
+        )
+
+        addView(
+            bottom,
+            LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        show(current)
     }
 
-    // Get emojis for either page.
-    private fun emojiItems(cat: String): List<String> {
-        return if (cat == Emoji.RECENT) {
+    private fun keyView(label: String) =
+        TextView(context).apply {
+            text = label
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(kb.colorText)
+            typeface = Typeface.SANS_SERIF
+
+            background = GradientDrawable().apply {
+                cornerRadius = 9 * d
+                setColor(kb.colorSpecial)
+            }
+        }
+
+    private fun emojiItems(cat: String): List<String> =
+        if (cat == Emoji.RECENT) {
             recent()
         } else {
             Emoji.byCategory[cat] ?: emptyList()
         }
-    }
 
-    private fun fillNextPage(cat: String) {
-        val items = emojiItems(cat)
-
-        nextGrid.adapter = object : BaseAdapter() {
-            override fun getCount() = items.size
-            override fun getItem(p: Int) = items[p]
-            override fun getItemId(p: Int) = p.toLong()
-
-            override fun getView(
-                p: Int,
-                cv: View?,
-                parent: ViewGroup
-            ): View {
-                val t = (cv as? TextView) ?: TextView(context).apply {
-                    textSize = 26f
-                    gravity = Gravity.CENTER
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        (46 * d).roundToInt()
-                    )
-                }
-
-                t.text = items[p]
-                t.typeface = emojiFace
-                return t
-            }
+    fun refreshRecent() {
+        if (current == Emoji.RECENT) {
+            show(current)
         }
     }
-
-    private fun keyView(label: String) = TextView(context).apply {
-        text = label; textSize = 16f; gravity = Gravity.CENTER; setTextColor(kb.colorText)
-        typeface = Typeface.SANS_SERIF
-        background = GradientDrawable().apply { cornerRadius = 9 * d; setColor(kb.colorSpecial) }
-    }
-
-    /** The Recent tab is rebuilt when the panel opens, never under the finger. */
-    fun refreshRecent() { if (current == Emoji.RECENT) show(current) }
 
     fun show(cat: String) {
-        // Luvette emoji glide transition.
-        if (!skipEmojiGlide && grid.adapter != null && cat != current) {
-            val categories = mutableListOf(Emoji.RECENT)
+        current = cat
 
-            for ((category, _) in Emoji.CATEGORIES) {
-                if (category !in categories) {
-                    categories.add(category)
-                }
+        emojiColumns.removeAllViews()
+
+        val items = emojiItems(cat)
+
+        val availableWidth =
+            resources.displayMetrics.widthPixels
+
+        val columnWidth =
+            (availableWidth / 7f).roundToInt()
+
+        for (group in items.chunked(rows)) {
+
+            val column = LinearLayout(context).apply {
+                orientation = VERTICAL
             }
 
-            val oldIndex = categories.indexOf(current)
-            val newIndex = categories.indexOf(cat)
+            for (emoji in group) {
+                val cell = TextView(context).apply {
+                    text = emoji
+                    textSize = 26f
+                    typeface = emojiFace
+                    gravity = Gravity.CENTER
 
-            val direction = if (
-                oldIndex >= 0 &&
-                newIndex >= 0 &&
-                newIndex < oldIndex
-            ) -1f else 1f
+                    setOnClickListener {
+                        onEmoji(emoji)
+                    }
+                }
 
-            grid.animate().cancel()
-
-            grid.translationX = direction * 24f * d
-            grid.alpha = 0.55f
-
-            grid.animate()
-                .translationX(0f)
-                .alpha(1f)
-                .setDuration(240L)
-                .setInterpolator(
-                    android.view.animation.PathInterpolator(
-                        0.2f, 0f, 0.2f, 1f
+                column.addView(
+                    cell,
+                    LinearLayout.LayoutParams(
+                        columnWidth,
+                        0,
+                        1f
                     )
                 )
-                .start()
+            }
+
+            repeat(rows - group.size) {
+                column.addView(
+                    View(context),
+                    LinearLayout.LayoutParams(
+                        columnWidth,
+                        0,
+                        1f
+                    )
+                )
+            }
+
+            emojiColumns.addView(
+                column,
+                LinearLayout.LayoutParams(
+                    columnWidth,
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                )
+            )
         }
 
-        current = cat
-        for ((i, v) in (0 until tabs.childCount).map { it to tabs.getChildAt(it) }) {
-            val sel = Emoji.CATEGORIES[i].first == cat
-            v.background = if (sel) GradientDrawable().apply { cornerRadius = 5 * d; setColor(kb.colorKey) } else null
-        }
-        val items = if (cat == Emoji.RECENT) recent() else Emoji.byCategory[cat] ?: emptyList()
-        grid.adapter = object : BaseAdapter() {
-            override fun getCount() = items.size
-            override fun getItem(p: Int) = items[p]
-            override fun getItemId(p: Int) = p.toLong()
-            override fun getView(p: Int, cv: View?, parent: ViewGroup): View {
-                val t = (cv as? TextView) ?: TextView(context).apply {
-                    textSize = 26f; gravity = Gravity.CENTER
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (46 * d).roundToInt())
+        emojiScroll.scrollTo(0, 0)
+
+        for (i in 0 until tabs.childCount) {
+            val selected =
+                Emoji.CATEGORIES[i].first == cat
+
+            tabs.getChildAt(i).background =
+                if (selected) {
+                    GradientDrawable().apply {
+                        cornerRadius = 7 * d
+                        setColor(kb.colorKey)
+                    }
+                } else {
+                    null
                 }
-                t.text = items[p]
-                                t.typeface = emojiFace
-                return t
-            }
         }
     }
 }
