@@ -1,4 +1,4 @@
-name: Tune key preview to medium size
+name: Position RC-style key preview
 on:
   push:
     branches: [fix/compact-key-popups]
@@ -14,31 +14,24 @@ jobs:
         with:
           ref: fix/compact-key-popups
           persist-credentials: true
-      - name: Apply medium-size preview geometry
+      - name: Raise key preview without changing its size
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('app/src/main/java/com/opensolr/keys/KeyboardView.kt')
           s = p.read_text()
-          changes = [
-              ('val stem = k.h * 0.24f', 'val stem = k.h * 0.20f'),
-              ('val pw = k.w * 1.12f * s', 'val pw = k.w * 1.25f * s'),
-              ('val ph = k.h * 0.78f * s + stem', 'val ph = k.h * 0.98f * s + stem'),
-              ('val above = (keyH * (0.78f * s + 0.24f)).roundToInt()', 'val above = (keyH * (0.98f * s + 0.20f)).roundToInt()'),
-              ('previewView.set(label, k.w * 0.70f, stem, keyH * 0.50f * s, bx, above + k.y + k.h - ph, pw, ph, flush)', 'previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h - ph, pw, ph, flush)'),
-          ]
-          for old, new in changes:
-              if s.count(old) != 1:
-                  raise SystemExit(f'Expected one occurrence, found {s.count(old)}: {old}')
-              s = s.replace(old, new, 1)
-          p.write_text(s)
+          old = 'previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h - ph, pw, ph, flush)'
+          new = 'previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h * 0.45f - ph, pw, ph, flush)'
+          if s.count(old) != 1:
+              raise SystemExit(f'Expected one preview position, found {s.count(old)}')
+          p.write_text(s.replace(old, new, 1))
           PY
           git diff --check
-      - name: Commit updated keyboard file
+      - name: Commit position correction
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add app/src/main/java/com/opensolr/keys/KeyboardView.kt
-          git commit -m 'Balance key preview bubble size and lettering'
+          git commit -m 'Raise medium-size key popup above pressed key'
           git push origin HEAD:fix/compact-key-popups
