@@ -45,7 +45,7 @@ class EmojiPanel(
             tabs.addView(t, LayoutParams(0, LayoutParams.WRAP_CONTENT).apply { weight = 1f })
         }
         scroll.addView(tabs, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+
 
         grid.numColumns = 7
         grid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
@@ -70,6 +70,14 @@ class EmojiPanel(
         bottom.addView(abc, LayoutParams(0, (48 * d).roundToInt()).apply { weight = 1f; marginEnd = (6 * d).toInt() })
         bottom.addView(View(ctx), LayoutParams(0, 1).apply { weight = 3f })
         bottom.addView(del, LayoutParams(0, (48 * d).roundToInt()).apply { weight = 1f; marginStart = (6 * d).toInt() })
+        // RC-style emoji categories below the grid.
+        addView(
+            scroll,
+            LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT
+            )
+        )
         addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         show(current)
     }
@@ -77,7 +85,7 @@ class EmojiPanel(
     private fun keyView(label: String) = TextView(context).apply {
         text = label; textSize = 16f; gravity = Gravity.CENTER; setTextColor(kb.colorText)
         typeface = Typeface.SANS_SERIF
-        background = GradientDrawable().apply { cornerRadius = 5 * d; setColor(kb.colorSpecial) }
+        background = GradientDrawable().apply { cornerRadius = 9 * d; setColor(kb.colorSpecial) }
     }
 
     /** The Recent tab is rebuilt when the panel opens, never under the finger. */
