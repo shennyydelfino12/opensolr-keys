@@ -51,6 +51,40 @@ class EmojiPanel(
         grid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
         grid.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
         grid.isVerticalScrollBarEnabled = false
+
+        // Detect horizontal swipes without replacing emoji taps.
+        var swipeStartX = 0f
+        var swipeStartY = 0f
+
+        grid.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    swipeStartX = event.x
+                    swipeStartY = event.y
+                    false
+                }
+
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = event.x - swipeStartX
+                    val dy = event.y - swipeStartY
+
+                    val horizontal =
+                        kotlin.math.abs(dx) > 65f * d &&
+                        kotlin.math.abs(dx) >
+                            kotlin.math.abs(dy) * 1.5f
+
+                    if (horizontal) {
+                        swipeEmojiCategory(if (dx < 0) 1 else -1)
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                else -> false
+            }
+        }
+
         grid.setOnItemClickListener { _, _, pos, _ -> onEmoji(grid.adapter.getItem(pos) as String) }
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0).apply { weight = 1f })
 
@@ -80,6 +114,28 @@ class EmojiPanel(
         )
         addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         show(current)
+    }
+
+
+    // Luvette horizontal emoji category navigation.
+    private fun swipeEmojiCategory(direction: Int) {
+        val categories = mutableListOf(Emoji.RECENT)
+
+        for ((category, _) in Emoji.CATEGORIES) {
+            if (category !in categories) {
+                categories.add(category)
+            }
+        }
+
+        val index = categories.indexOf(current)
+        if (index < 0) return
+
+        val next = (index + direction)
+            .coerceIn(0, categories.lastIndex)
+
+        if (next != index) {
+            show(categories[next])
+        }
     }
 
     private fun keyView(label: String) = TextView(context).apply {
