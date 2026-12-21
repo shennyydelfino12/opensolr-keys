@@ -33,6 +33,11 @@ class EmojiPanel(
         if (recent().isNotEmpty()) Emoji.RECENT
         else Emoji.CATEGORIES[1].first
 
+    private val categoryStarts =
+        linkedMapOf<String, Int>()
+
+    private var highlightedCategory = ""
+
     private val rows = 4
 
     init {
@@ -183,6 +188,10 @@ class EmojiPanel(
             )
         )
 
+        emojiScroll.viewTreeObserver.addOnScrollChangedListener {
+            updateCategoryHighlight()
+        }
+
         show(current)
     }
 
@@ -209,86 +218,163 @@ class EmojiPanel(
 
     fun refreshRecent() {
         if (current == Emoji.RECENT) {
+            buildEmojiStrip()
             show(current)
         }
     }
 
-    fun show(cat: String) {
-        current = cat
 
-        emojiColumns.removeAllViews()
+    private fun updateCategoryHighlight() {
+        if (categoryStarts.isEmpty()) return
 
-        val items = emojiItems(cat)
+        val position =
+            emojiScroll.scrollX + emojiScroll.width / 3
 
-        val availableWidth =
-            resources.displayMetrics.widthPixels
+        val selected = categoryStarts.entries
+            .lastOrNull { it.value <= position }
+            ?.key ?: categoryStarts.keys.first()
 
-        val columnWidth =
-            (availableWidth / 7f).roundToInt()
+        if (selected == highlightedCategory) return
 
-        for (group in items.chunked(rows)) {
-
-            val column = LinearLayout(context).apply {
-                orientation = VERTICAL
-            }
-
-            for (emoji in group) {
-                val cell = TextView(context).apply {
-                    text = emoji
-                    textSize = 26f
-                    typeface = emojiFace
-                    gravity = Gravity.CENTER
-
-                    setOnClickListener {
-                        onEmoji(emoji)
-                    }
-                }
-
-                column.addView(
-                    cell,
-                    LinearLayout.LayoutParams(
-                        columnWidth,
-                        0,
-                        1f
-                    )
-                )
-            }
-
-            repeat(rows - group.size) {
-                column.addView(
-                    View(context),
-                    LinearLayout.LayoutParams(
-                        columnWidth,
-                        0,
-                        1f
-                    )
-                )
-            }
-
-            emojiColumns.addView(
-                column,
-                LinearLayout.LayoutParams(
-                    columnWidth,
-                    LinearLayout.LayoutParams.MATCH_PARENT
-                )
-            )
-        }
-
-        emojiScroll.scrollTo(0, 0)
+        highlightedCategory = selected
+        current = selected
 
         for (i in 0 until tabs.childCount) {
-            val selected =
-                Emoji.CATEGORIES[i].first == cat
+            val cat = Emoji.CATEGORIES[i].first
+            val tab = tabs.getChildAt(i)
+            val active = cat == selected
 
-            tabs.getChildAt(i).background =
-                if (selected) {
-                    GradientDrawable().apply {
-                        cornerRadius = 7 * d
-                        setColor(kb.colorKey)
-                    }
-                } else {
-                    null
+            tab.animate().cancel()
+
+            tab.background = if (active) {
+                GradientDrawable().apply {
+                    cornerRadius = 9 * d
+                    setColor(kb.colorKey)
                 }
+            } else {
+                null
+            }
+
+            if (active) {
+                tab.scaleX = 0.82f
+                tab.scaleY = 0.82f
+
+                tab.animate()
+                    .scaleX(1.08f)
+                    .scaleY(1.08f)
+                    .setDuration(180L)
+                    .withEndAction {
+                        tab.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(130L)
+                            .start()
+                    }
+                    .start()
+            } else {
+                tab.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(120L)
+                    .start()
+            }
         }
     }
+
+    fun show(cat: String) {
+        // Build the complete emoji strip only when needed.
+        if (categoryStarts.isEmpty() || cat == Emoji.RECENT) {
+            buildEmojiStrip()
+        }
+
+        val target = categoryStarts[cat] ?: 0
+
+        emojiScroll.post {
+            emojiScroll.smoothScrollTo(target, 0)
+            updateCategoryHighlight()
+        }
+    }
+
+    private fun buildEmojiStrip() {
+        emojiColumns.removeAllViews()
+        categoryStarts.clear()
+
+        val categories = mutableListOf<String>()
+
+        if (recent().isNotEmpty()) {
+            categories.add(Emoji.RECENT)
+        }
+
+        for ((cat, _) in Emoji.CATEGORIES) {
+            if (cat !in categories) {
+                categories.add(cat)
+            }
+        }
+
+        val columnWidth =
+            (resources.displayMetrics.widthPixels / 7f)
+                .roundToInt()
+
+        var columnCount = 0
+
+        for (cat in categories) {
+            val items = emojiItems(cat)
+            if (items.isEmpty()) continue
+
+            categoryStarts[cat] = columnCount * columnWidth
+
+            for (group in items.chunked(rows)) {
+                val column = LinearLayout(context).apply {
+                    orientation = VERTICAL
+                }
+
+                for (emoji in group) {
+                    val cell = TextView(context).apply {
+                        text = emoji
+                        textSize = 26f
+                        typeface = emojiFace
+                        gravity = Gravity.CENTER
+
+                        setOnClickListener {
+                            onEmoji(emoji)
+                        }
+                    }
+
+                    column.addView(
+                        cell,
+                        LinearLayout.LayoutParams(
+                            columnWidth,
+                            0,
+                            1f
+                        )
+                    )
+                }
+
+                repeat(rows - group.size) {
+                    column.addView(
+                        View(context),
+                        LinearLayout.LayoutParams(
+                            columnWidth,
+                            0,
+                            1f
+                        )
+                    )
+                }
+
+                emojiColumns.addView(
+                    column,
+                    LinearLayout.LayoutParams(
+                        columnWidth,
+                        LinearLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+
+                columnCount++
+            }
+        }
+
+        highlightedCategory = ""
+        updateCategoryHighlight()
+    }
+
 }
