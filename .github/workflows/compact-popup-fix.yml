@@ -1,0 +1,45 @@
+name: Apply compact popup fix
+on:
+  push:
+    branches: [fix/compact-key-popups]
+    paths: ['.github/workflows/compact-popup-fix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/compact-key-popups
+          persist-credentials: true
+      - name: Correct popup geometry and long-press overlap
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/opensolr/keys/KeyboardView.kt')
+          s = p.read_text()
+          changes = [
+              ('val stem = k.h * (1.15f + 0.6f * (s - 1f))', 'val stem = k.h * 0.24f'),
+              ('val pw = k.w * 1.8f * s', 'val pw = k.w * 1.12f * s'),
+              ('val ph = k.h * 1.6f * s + stem', 'val ph = k.h * 0.78f * s + stem'),
+              ('val above = (keyH * 0.85f * (1.6f * s + 1.15f + 0.6f * (s - 1f))).roundToInt()', 'val above = (keyH * (0.78f * s + 0.24f)).roundToInt()'),
+              ('previewView.set(label, k.w, (stem * 0.45f), keyH * 0.78f * s, bx, above + k.y + k.h - ph, pw, ph, flush)', 'previewView.set(label, k.w * 0.70f, stem, keyH * 0.50f * s, bx, above + k.y + k.h - ph, pw, ph, flush)'),
+              ('        previewView.clear()\n        // a long row (the dot\'s twelve)', '        removeCallbacks(hidePreview)\n        previewView.clear()\n        if (preview.isShowing) preview.dismiss()\n        // a long row (the dot\'s twelve)'),
+          ]
+          for old, new in changes:
+              if s.count(old) != 1:
+                  raise SystemExit(f'Expected one occurrence, found {s.count(old)}: {old}')
+              s = s.replace(old, new, 1)
+          p.write_text(s)
+          PY
+          git diff --check
+      - name: Commit corrected keyboard file
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/KeyboardView.kt
+          git commit -m 'Fix compact key preview and overlapping long-press popup'
+          git push origin HEAD:fix/compact-key-popups
