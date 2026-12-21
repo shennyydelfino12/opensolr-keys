@@ -46,7 +46,7 @@ class ClipboardHistory {
     fun pin(text: String) {
         cleanup()
 
-        if (entries.count { it.pinned } >= MAX_PINN) return
+        if (entries.count { it.pinned } >= 30) return
 
         val index = entries.indexOfFirst { it.text == text }
         if (index < 0) return

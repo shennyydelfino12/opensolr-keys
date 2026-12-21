@@ -64,7 +64,7 @@ class ClipboardPanel(
         addView(header)
 
         val scroll = ScrollView(context).apply {
-            fillViewport = true
+            isFillViewport = true
             addView(list)
         }
 
