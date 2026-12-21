@@ -655,7 +655,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val centred = k.x + k.w / 2 - pw / 2
         val flush = when { centred < 0f -> -1; centred + pw > width -> 1; else -> 0 }
         val bx = when (flush) { -1 -> k.x; 1 -> k.x + k.w - pw; else -> centred }
-        previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
+        previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h * 0.45f - ph, pw, ph, flush)
         if (!preview.isShowing) { preview.width = ww; preview.height = wh; preview.contentView = previewView; preview.showAtLocation(this, android.view.Gravity.NO_GRAVITY, wx, wy) }
         else if (wx != previewX || wy != previewY || ww != preview.width || wh != preview.height) preview.update(wx, wy, ww, wh)
         previewX = wx; previewY = wy
