@@ -25,6 +25,10 @@ class EmojiPanel(
     private val d = resources.displayMetrics.density
         private val emojiFace: Typeface = EmojiFont.load(ctx)
     private val grid = GridView(ctx)
+    private val nextGrid = GridView(ctx)
+    private val emojiPages = FrameLayout(ctx)
+    private var emojiSwipeBusy = false
+    private var skipEmojiGlide = false
     private val tabs = LinearLayout(ctx)
     private var current = if (recent().isNotEmpty()) Emoji.RECENT else Emoji.CATEGORIES[1].first
 
@@ -56,37 +60,175 @@ class EmojiPanel(
         var swipeStartX = 0f
         var swipeStartY = 0f
 
+        var dragStarted = false
+        var neighbor: String? = null
+
+        fun resetPages() {
+            grid.translationX = 0f
+            nextGrid.translationX = 0f
+            nextGrid.visibility = View.GONE
+            dragStarted = false
+            neighbor = null
+            emojiSwipeBusy = false
+        }
+
         grid.setOnTouchListener { _, event ->
             when (event.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> {
-                    swipeStartX = event.x
-                    swipeStartY = event.y
-                    false
-                }
-
-                android.view.MotionEvent.ACTION_UP -> {
-                    val dx = event.x - swipeStartX
-                    val dy = event.y - swipeStartY
-
-                    val horizontal =
-                        kotlin.math.abs(dx) > 65f * d &&
-                        kotlin.math.abs(dx) >
-                            kotlin.math.abs(dy) * 1.5f
-
-                    if (horizontal) {
-                        swipeEmojiCategory(if (dx < 0) 1 else -1)
+                MotionEvent.ACTION_DOWN -> {
+                    if (emojiSwipeBusy) {
                         true
                     } else {
+                        swipeStartX = event.x
+                        swipeStartY = event.y
+                        dragStarted = false
+                        neighbor = null
                         false
                     }
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    if (emojiSwipeBusy) {
+                        true
+                    } else {
+                        val dx = event.x - swipeStartX
+                        val dy = event.y - swipeStartY
+
+                        if (!dragStarted &&
+                            kotlin.math.abs(dx) > 12f * d &&
+                            kotlin.math.abs(dx) >
+                                kotlin.math.abs(dy) * 1.5f) {
+
+                            val categories =
+                                mutableListOf(Emoji.RECENT)
+
+                            for ((cat, _) in Emoji.CATEGORIES) {
+                                if (cat !in categories) {
+                                    categories.add(cat)
+                                }
+                            }
+
+                            val index = categories.indexOf(current)
+                            val next = index + if (dx < 0) 1 else -1
+
+                            if (next in categories.indices) {
+                                neighbor = categories[next]
+                                fillNextPage(categories[next])
+                                nextGrid.visibility = View.VISIBLE
+                                dragStarted = true
+                            }
+                        }
+
+                        if (dragStarted) {
+                            val width = emojiPages.width.toFloat()
+                            if (width > 0f) {
+                                val move = dx.coerceIn(-width, width)
+                                val side = if (
+                                    move < 0f
+                                ) 1f else -1f
+
+                                grid.translationX = move
+                                nextGrid.translationX =
+                                    move + side * width
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    if (!dragStarted) {
+                        false
+                    } else {
+                        val dx = event.x - swipeStartX
+                        val width = emojiPages.width.toFloat()
+                        val complete =
+                            width > 0f &&
+                            kotlin.math.abs(dx) > width * 0.22f &&
+                            neighbor != null
+
+                        emojiSwipeBusy = true
+
+                        val target = if (complete) {
+                            if (dx < 0) -width else width
+                        } else {
+                            0f
+                        }
+
+                        val nextTarget = if (complete) {
+                            0f
+                        } else {
+                            if (dx < 0) width else -width
+                        }
+
+                        grid.animate().translationX(target)
+                            .setDuration(200L).start()
+
+                        nextGrid.animate()
+                            .translationX(nextTarget)
+                            .setDuration(200L)
+                            .withEndAction {
+                                val selected = if (complete) {
+                                    neighbor
+                                } else null
+
+                                resetPages()
+
+                                if (selected != null) {
+                                    skipEmojiGlide = true
+                                    show(selected)
+                                    skipEmojiGlide = false
+                                }
+                            }
+                            .start()
+                        true
+                    }
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    grid.animate().cancel()
+                    nextGrid.animate().cancel()
+                    resetPages()
+                    false
                 }
 
                 else -> false
             }
         }
 
-        grid.setOnItemClickListener { _, _, pos, _ -> onEmoji(grid.adapter.getItem(pos) as String) }
-        addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0).apply { weight = 1f })
+        grid.setOnItemClickListener { _, _, pos, _ ->
+            onEmoji(grid.adapter.getItem(pos) as String)
+        }
+
+        nextGrid.numColumns = 7
+        nextGrid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
+        nextGrid.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
+        nextGrid.isVerticalScrollBarEnabled = false
+        nextGrid.visibility = View.GONE
+
+        emojiPages.clipChildren = true
+        emojiPages.addView(
+            grid,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        emojiPages.addView(
+            nextGrid,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        addView(
+            emojiPages,
+            LayoutParams(LayoutParams.MATCH_PARENT, 0).apply {
+                weight = 1f
+            }
+        )
 
         val bottom = LinearLayout(ctx).apply { orientation = HORIZONTAL }
         bottom.setPadding((3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt(), (5 * d).toInt())
@@ -138,6 +280,44 @@ class EmojiPanel(
         }
     }
 
+    // Get emojis for either page.
+    private fun emojiItems(cat: String): List<String> {
+        return if (cat == Emoji.RECENT) {
+            recent()
+        } else {
+            Emoji.byCategory[cat] ?: emptyList()
+        }
+    }
+
+    private fun fillNextPage(cat: String) {
+        val items = emojiItems(cat)
+
+        nextGrid.adapter = object : BaseAdapter() {
+            override fun getCount() = items.size
+            override fun getItem(p: Int) = items[p]
+            override fun getItemId(p: Int) = p.toLong()
+
+            override fun getView(
+                p: Int,
+                cv: View?,
+                parent: ViewGroup
+            ): View {
+                val t = (cv as? TextView) ?: TextView(context).apply {
+                    textSize = 26f
+                    gravity = Gravity.CENTER
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        (46 * d).roundToInt()
+                    )
+                }
+
+                t.text = items[p]
+                t.typeface = emojiFace
+                return t
+            }
+        }
+    }
+
     private fun keyView(label: String) = TextView(context).apply {
         text = label; textSize = 16f; gravity = Gravity.CENTER; setTextColor(kb.colorText)
         typeface = Typeface.SANS_SERIF
@@ -149,7 +329,7 @@ class EmojiPanel(
 
     fun show(cat: String) {
         // Luvette emoji glide transition.
-        if (grid.adapter != null && cat != current) {
+        if (!skipEmojiGlide && grid.adapter != null && cat != current) {
             val categories = mutableListOf(Emoji.RECENT)
 
             for ((category, _) in Emoji.CATEGORIES) {
