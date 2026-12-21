@@ -1,0 +1,51 @@
+name: Apply RC-inspired keyboard UI polish
+on:
+  push:
+    branches: [polish/rc-suggestion-bottom-row]
+    paths: ['.github/workflows/apply-rc-ui-polish.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-suggestion-bottom-row
+      - name: Polish suggestion strip and bottom key proportions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          changes = {
+            'app/src/main/java/com/opensolr/keys/BarView.kt': [
+              ('private val wordPaint = paint(17f)', 'private val wordPaint = paint(16f)'),
+              ('val toggleWidth = 32 * d', 'val toggleWidth = 38 * d'),
+            ],
+            'app/src/main/java/com/opensolr/keys/Layouts.kt': [
+              ('Key(KType.MODE, modeLabel, weight = 1.1f)', 'Key(KType.MODE, modeLabel, weight = 1.20f)'),
+              ('Key(KType.EMOJI, "", weight = 0.95f)', 'Key(KType.EMOJI, "", weight = 1.00f)'),
+              ('Key(KType.ENTER, "\\n", "return", weight = 1.35f)', 'Key(KType.ENTER, "\\n", "return", weight = 1.50f)'),
+            ]
+          }
+          originals = {}
+          for path, replacements in changes.items():
+              p = Path(path)
+              text = p.read_text()
+              originals[path] = text
+              for old, new in replacements:
+                  if text.count(old) != 1:
+                      raise SystemExit(f'{path}: expected one match, got {text.count(old)} for {old}')
+                  text = text.replace(old, new, 1)
+              originals[path] = text
+          for path, text in originals.items():
+              Path(path).write_text(text)
+          PY
+          git diff --check
+      - name: Commit UI polish
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/Layouts.kt
+          git commit -m 'Refine suggestion strip and bottom key proportions'
+          git push origin HEAD:polish/rc-suggestion-bottom-row
