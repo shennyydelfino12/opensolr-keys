@@ -265,7 +265,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         bandClip.reset()
         bandClip.addRoundRect(band, floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f), android.graphics.Path.Direction.CW)
         c.save(); c.clipPath(bandClip)
-        val top = (band.top + band.bottom - chipH) / 2 + 2 * d
+        val top = (band.top + band.bottom - chipH) / 2
         for (l in laid) {
                 val liquidSave = c.save()
 
@@ -321,7 +321,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                         textAlign = Paint.Align.CENTER
                     }
 
-                    val baseline = top -
+                    val baseline = top + chipH / 2f -
                         (labelPaint.ascent() + labelPaint.descent()) / 2f
 
                     c.drawText(
@@ -392,7 +392,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                             textAlign = Paint.Align.CENTER
                         }
 
-                        val baseline = top -
+                        val baseline = top + chipH / 2f -
                             (p.ascent() + p.descent()) / 2f
 
                         c.drawText(

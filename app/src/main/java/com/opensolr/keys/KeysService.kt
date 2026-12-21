@@ -23,7 +23,7 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
         /** The most unknown words one field keeps track of. */
         const val MAX_UNKNOWN = 500
         /** The suggestion bar's height in dp: only as tall as its chips. */
-        const val BAR_DP = 32
+        const val BAR_DP = 44
         /** The floating keyboard's key height in dp at 100% size, at its smallest: on a phone, on a large screen. */
         const val FLOAT_KEY_DP = 30f
         const val FLOAT_KEY_LARGE_DP = 36f
@@ -1104,9 +1104,11 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
             p.added?.let { items.add(BarView.Item(BarView.Kind.ADDED, it, {})) }
             p.fix?.let { items.add(BarView.Item(BarView.Kind.FIX, it, p.fixApply, p.fixDismiss)) }
             for ((w, a) in p.words) items.add(BarView.Item(BarView.Kind.WORD, w, a))
-            for ((e, a) in p.emojis) items.add(BarView.Item(BarView.Kind.EMOJI, e, a))
+            if (p.words.isEmpty() && p.fix == null && p.add == null && p.added == null) {
+                for ((e, a) in p.emojis) items.add(BarView.Item(BarView.Kind.EMOJI, e, a))
+            }
             // suggestions on the bar: the clipboard stays, at the right end after them, until its × is tapped
-            if (clip != null && emojiSearch == null && !panelOpen) items.add(clipItem(clip))
+            if (clip != null && emojiSearch == null && !panelOpen && p.words.isEmpty() && p.fix == null) items.add(clipItem(clip))
         }
         // Luvette expandable toolbar.
         if (emojiSearch == null && !panelOpen) {
