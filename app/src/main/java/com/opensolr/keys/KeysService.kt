@@ -1125,7 +1125,7 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
                     BarView.Item(
                         BarView.Kind.PAGE,
                         "📋 Clipboard",
-                        { showClipboardPanel() }
+                        { main.post { showClipboardPanel() } }
                     )
                 )
 
