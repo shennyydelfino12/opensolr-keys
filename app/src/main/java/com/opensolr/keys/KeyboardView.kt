@@ -349,7 +349,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
                 val hint = if (mode.pad) Accents.ofPad(k.text, mode) else null
                 // a key with a symbol carries its letter a little smaller and higher, so the symbol has the corner to itself
                 text.color = ink
-                text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.62f)
+                text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.58f)
                 val s = if (mode == Mode.LETTERS && shift != Shift.OFF) k.text.uppercase() else k.text
                 val lift = if (hint != null) k.h * LETTER_LIFT else 0f
                 c.drawText(s, cx, cy - (text.descent() + text.ascent()) / 2 - lift, text)
@@ -624,7 +624,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         getLocationInWindow(winPos)
         val px = (winPos[0] + accentLeft).roundToInt()
         val py = (winPos[1] + k.y - keyH * 1.1f - accentView.pad * 2 - 4 * d).roundToInt().coerceAtLeast(0)
-        val ph = (keyH * 1.1f + accentView.pad * 2).roundToInt()
+        val ph = (keyH * 0.85f + accentView.pad * 2).roundToInt()
         accentSlid = false
         accentView.select(Accents.defaultIndex(k.text, chars))
         if (accents.isShowing) accents.update(px, py, pw.roundToInt(), ph) else { accents.width = pw.roundToInt(); accents.height = ph; accents.contentView = accentView; accents.showAtLocation(this, android.view.Gravity.NO_GRAVITY, px, py) }
@@ -653,7 +653,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val centred = k.x + k.w / 2 - pw / 2
         val flush = when { centred < 0f -> -1; centred + pw > width -> 1; else -> 0 }
         val bx = when (flush) { -1 -> k.x; 1 -> k.x + k.w - pw; else -> centred }
-        previewView.set(label, k.w, stem, keyH * 1.15f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
+        previewView.set(label, k.w, stem, keyH * 0.78f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
         if (!preview.isShowing) { preview.width = ww; preview.height = wh; preview.contentView = previewView; preview.showAtLocation(this, android.view.Gravity.NO_GRAVITY, wx, wy) }
         else if (wx != previewX || wy != previewY || ww != preview.width || wh != preview.height) preview.update(wx, wy, ww, wh)
         previewX = wx; previewY = wy
@@ -689,7 +689,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         /** A letter key's symbol: its size, and its distance from the key's bottom, in key heights; the letter above it. */
         const val HINT_SIZE = 0.23f
         const val HINT_BOTTOM = 0.05f
-        const val LETTER_WITH_HINT = 0.53f
+        const val LETTER_WITH_HINT = 0.40f
         const val LETTER_LIFT = 0.03f
         /** How far below the line a letter must reach, in its own size, to count as having a tail. */
         const val TAIL = 0.12f
@@ -705,7 +705,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         /** The number pads' columns. */
         const val PAD_COLUMNS = 4
         /** The pads' return key keeps its own corner, in dp. */
-        const val ENTER_RADIUS = 7f
+        const val ENTER_RADIUS = 10f
         /** Touch noise: a contact this soon after another, this close to it (in key sizes), is the same touch. */
         const val NOISE_MS = 40L
         const val NOISE_REACH = 0.6f
@@ -731,7 +731,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
             c.translate(left, top0)
             val w = bw; val h = bh
             val top = 0f; val bodyBottom = h - stemH
-            val r = 8 * d
+            val r = 6 * d
             // the outline is made once per size: the same outline drawn again is drawn from what the GPU already has
             val path = shape
             if (w != shapeW || h != shapeH || keyW != shapeKey || stemH != shapeStem || flush != shapeFlush) {
