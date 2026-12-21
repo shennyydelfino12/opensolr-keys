@@ -49,7 +49,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
         this.color = color
     }
-    private val wordPaint = paint(17f)
+    private val wordPaint = paint(16f)
     private val emojiPaint = paint(22f)
     private val closePaint = paint(20f)
     private val clipPaint = paint(15f)
@@ -153,7 +153,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             items[0].kind == Kind.PAGE &&
             items.drop(1).all { it.kind == Kind.WORD }) {
 
-            val toggleWidth = 32 * d
+            val toggleWidth = 38 * d
             val section = (w - toggleWidth) / 3f
 
             out.add(
