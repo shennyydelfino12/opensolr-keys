@@ -86,7 +86,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
     private var splitRows = false
 
     // the keyboard keeps the iOS 27 height; the keys fill it, square, with the same thin gap between them and around them
-    private val gap = 3 * d
+    private val gap = 4 * d
     private val side = gap
     // the top row right under the bar
     private val topPad = 0f
@@ -349,7 +349,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
                 val hint = if (mode.pad) Accents.ofPad(k.text, mode) else null
                 // a key with a symbol carries its letter a little smaller and higher, so the symbol has the corner to itself
                 text.color = ink
-                text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.56f)
+                text.textSize = k.h * (if (hint != null) LETTER_WITH_HINT else 0.62f)
                 val s = if (mode == Mode.LETTERS && shift != Shift.OFF) k.text.uppercase() else k.text
                 val lift = if (hint != null) k.h * LETTER_LIFT else 0f
                 c.drawText(s, cx, cy - (text.descent() + text.ascent()) / 2 - lift, text)
