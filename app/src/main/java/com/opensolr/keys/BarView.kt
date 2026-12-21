@@ -94,10 +94,13 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             pivotX = 18f * d
             pivotY = height / 2f
 
-            scaleX = if (expanded) 0.86f else 1.08f
-            alpha = 0.55f
+            // Liquid-inspired movement from the left toggle.
+            translationX = if (expanded) -18f * d else 12f * d
+            scaleX = if (expanded) 0.82f else 1.06f
+            alpha = 0.35f
 
             animate()
+                .translationX(0f)
                 .scaleX(1f)
                 .alpha(1f)
                 .setDuration(if (expanded) 300L else 260L)
