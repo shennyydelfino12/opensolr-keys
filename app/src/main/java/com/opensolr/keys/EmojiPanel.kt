@@ -88,7 +88,7 @@ class EmojiPanel(
         for ((cat, glyph) in Emoji.CATEGORIES) {
             val tab = TextView(ctx).apply {
                 text = glyph
-                textSize = 20f
+                textSize = 18f
                 gravity = Gravity.CENTER
 
                 setPadding(
@@ -204,7 +204,7 @@ class EmojiPanel(
             typeface = Typeface.SANS_SERIF
 
             background = GradientDrawable().apply {
-                cornerRadius = 9 * d
+                cornerRadius = 14 * d
                 setColor(kb.colorSpecial)
             }
         }
@@ -248,7 +248,7 @@ class EmojiPanel(
 
             tab.background = if (active) {
                 GradientDrawable().apply {
-                    cornerRadius = 9 * d
+                    cornerRadius = 14 * d
                     setColor(kb.colorKey)
                 }
             } else {
@@ -331,7 +331,7 @@ class EmojiPanel(
                 for (emoji in group) {
                     val cell = TextView(context).apply {
                         text = emoji
-                        textSize = 26f
+                        textSize = 32f
                         typeface = emojiFace
                         gravity = Gravity.CENTER
 
