@@ -148,6 +148,42 @@ class EmojiPanel(
     fun refreshRecent() { if (current == Emoji.RECENT) show(current) }
 
     fun show(cat: String) {
+        // Luvette emoji glide transition.
+        if (grid.adapter != null && cat != current) {
+            val categories = mutableListOf(Emoji.RECENT)
+
+            for ((category, _) in Emoji.CATEGORIES) {
+                if (category !in categories) {
+                    categories.add(category)
+                }
+            }
+
+            val oldIndex = categories.indexOf(current)
+            val newIndex = categories.indexOf(cat)
+
+            val direction = if (
+                oldIndex >= 0 &&
+                newIndex >= 0 &&
+                newIndex < oldIndex
+            ) -1f else 1f
+
+            grid.animate().cancel()
+
+            grid.translationX = direction * 24f * d
+            grid.alpha = 0.55f
+
+            grid.animate()
+                .translationX(0f)
+                .alpha(1f)
+                .setDuration(240L)
+                .setInterpolator(
+                    android.view.animation.PathInterpolator(
+                        0.2f, 0f, 0.2f, 1f
+                    )
+                )
+                .start()
+        }
+
         current = cat
         for ((i, v) in (0 until tabs.childCount).map { it to tabs.getChildAt(it) }) {
             val sel = Emoji.CATEGORIES[i].first == cat

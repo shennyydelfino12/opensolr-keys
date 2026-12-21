@@ -122,7 +122,7 @@ class ClipboardPanel(
         val box = LinearLayout(context).apply {
             orientation = VERTICAL
             background = shape()
-            setPadding(dp(10), dp(10), dp(10), dp(8))
+            setPadding(dp(9), dp(9), dp(9), dp(7))
         }
 
         val preview = TextView(context).apply {
@@ -159,7 +159,7 @@ class ClipboardPanel(
                 }
                 refresh()
             },
-            LayoutParams(0, dp(30), 1f)
+            LayoutParams(0, dp(28), 1f)
         )
 
         actions.addView(
@@ -167,7 +167,7 @@ class ClipboardPanel(
                 history.delete(entry.text)
                 refresh()
             },
-            LayoutParams(0, dp(30), 1f)
+            LayoutParams(0, dp(28), 1f)
         )
 
         box.addView(actions)
@@ -186,12 +186,12 @@ class ClipboardPanel(
         entries.chunked(2).forEach { pair ->
             val row = LinearLayout(context).apply {
                 orientation = HORIZONTAL
-                setPadding(dp(6), dp(4), dp(6), dp(4))
+                setPadding(dp(5), dp(3), dp(5), dp(3))
             }
 
             pair.forEach { entry ->
-                val params = LayoutParams(0, dp(116), 1f).apply {
-                    setMargins(dp(4), 0, dp(4), 0)
+                val params = LayoutParams(0, dp(108), 1f).apply {
+                    setMargins(dp(3), 0, dp(3), 0)
                 }
 
                 row.addView(card(entry), params)
@@ -200,7 +200,7 @@ class ClipboardPanel(
             if (pair.size == 1) {
                 row.addView(
                     View(context),
-                    LayoutParams(0, dp(116), 1f)
+                    LayoutParams(0, dp(108), 1f)
                 )
             }
 
