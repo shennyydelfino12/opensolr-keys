@@ -1,0 +1,67 @@
+name: Apply actual RC-style UI source changes
+on:
+  push:
+    branches: [polish/rc-keyboard-unified]
+    paths: ['.github/workflows/patch-real-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-keyboard-unified
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Patch actual Kotlin UI sources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          bar = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          layout = Path('app/src/main/java/com/opensolr/keys/Layouts.kt')
+          b, l = bar.read_text(), layout.read_text()
+          def once(s, old, new):
+              count = s.count(old)
+              if count != 1: raise SystemExit(f'Expected one occurrence, got {count}: {old!r}')
+              return s.replace(old, new, 1)
+          b = once(b, 'private val wordPaint = paint(17f)', 'private val wordPaint = paint(16f, true)')
+          b = once(b, 'val toggleWidth = 32 * d', 'val toggleWidth = 40 * d')
+          b = once(b, 'val baseline = top -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f', 'val baseline = band.centerY() -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f')
+          b = once(b, 'val baseline = top -\n                            (p.ascent() + p.descent()) / 2f', 'val baseline = band.centerY() -\n                            (p.ascent() + p.descent()) / 2f')
+          b = once(b, 'c.save(); c.clipPath(bandClip)', 'c.save(); c.clipRect(band)')
+          b = once(b, '                        l.text,\n                        l.x + l.w / 2f,', '                        TextUtils.ellipsize(l.text, labelPaint, (l.w - 14 * d).coerceAtLeast(0f), TextUtils.TruncateAt.END).toString(),\n                        l.x + l.w / 2f,')
+          b = once(b, '                            l.text,\n                            l.x + l.w / 2f,', '                            TextUtils.ellipsize(l.text, p, (l.w - 14 * d).coerceAtLeast(0f), TextUtils.TruncateAt.END).toString(),\n                            l.x + l.w / 2f,')
+          b = once(b, '        items = list\n        place()', '''        // When there are three predictions, reserve the whole strip for them.
+        // Do not hide corrections or other special actions.
+        val words = list.filter { it.kind == Kind.WORD }
+        items = if (words.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + words.take(3)
+        } else list
+        place()''')
+          l = once(l, 'Key(KType.MODE, modeLabel, weight = 1.1f)', 'Key(KType.MODE, modeLabel, weight = 1.18f)')
+          l = once(l, 'Key(KType.EMOJI, "", weight = 0.95f)', 'Key(KType.EMOJI, "", weight = 1.0f)')
+          l = once(l, 'Key(KType.ENTER, "\\n", "return", weight = 1.35f)', 'Key(KType.ENTER, "\\n", "return", weight = 1.45f)')
+          bar.write_text(b)
+          layout.write_text(l)
+          PY
+          git diff --check
+          git diff --stat
+          test "$(git diff --name-only | wc -l)" -eq 2
+      - name: Compile updated keyboard
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:compileGithubDebugKotlin
+      - name: Commit actual UI changes only after compilation succeeds
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/Layouts.kt
+          git commit -m 'Fix clipped predictions and rebalance bottom row in Kotlin UI'
+          git push origin HEAD:polish/rc-keyboard-unified
