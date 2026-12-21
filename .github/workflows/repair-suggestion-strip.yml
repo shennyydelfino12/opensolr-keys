@@ -1,0 +1,58 @@
+name: Repair suggestion strip alignment
+on:
+  push:
+    branches: [polish/rc-suggestion-bottom-row]
+    paths: ['.github/workflows/repair-suggestion-strip.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-suggestion-bottom-row
+      - name: Correct word text placement and toolbar height
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          bar = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          svc = Path('app/src/main/java/com/opensolr/keys/KeysService.kt')
+          b, k = bar.read_text(), svc.read_text()
+          # Position the text against the bar's actual height, not the chip's top.
+          # Keep words fully inside the rounded band even on devices with large font scaling.
+          old = '''val baseline = top + chipH / 2f -
+                        (labelPaint.ascent() + labelPaint.descent()) / 2f'''
+          new = '''val baseline = height * 0.62f -
+                        (labelPaint.ascent() + labelPaint.descent()) / 2f'''
+          if b.count(old) != 1: raise SystemExit('First word baseline not found')
+          b = b.replace(old, new, 1)
+          old = '''val baseline = top + chipH / 2f -
+                            (p.ascent() + p.descent()) / 2f'''
+          new = '''val baseline = height * 0.62f -
+                            (p.ascent() + p.descent()) / 2f'''
+          if b.count(old) != 1: raise SystemExit('Second word baseline not found')
+          b = b.replace(old, new, 1)
+          # The old round-top clip can cut the text near the bar's upper edge.
+          old = 'c.save(); c.clipPath(bandClip)'
+          new = 'c.save(); c.clipRect(band)'
+          if b.count(old) != 1: raise SystemExit('Band clipping not found')
+          b = b.replace(old, new, 1)
+          # Restore a compact suggestion bar without pushing the toolbar upwards.
+          old = 'const val BAR_DP = 44'
+          new = 'const val BAR_DP = 40'
+          if k.count(old) != 1: raise SystemExit('Bar height not found')
+          k = k.replace(old, new, 1)
+          bar.write_text(b)
+          svc.write_text(k)
+          PY
+          git diff --check
+      - name: Commit suggestion strip repair
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/KeysService.kt
+          git commit -m 'Repair clipped suggestion text and toolbar alignment'
+          git push origin HEAD:polish/rc-suggestion-bottom-row
