@@ -89,6 +89,23 @@ class ClipboardPanel(
             cornerRadius = dp(14).toFloat()
         }
 
+    // Gentle liquid bounce for clipboard buttons.
+    private fun liquidButtonBounce(view: View) {
+        view.animate().cancel()
+
+        view.scaleX = 0.92f
+        view.scaleY = 0.92f
+
+        view.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(340L)
+            .setInterpolator(
+                android.view.animation.OvershootInterpolator(2f)
+            )
+            .start()
+    }
+
     private fun button(
         label: String,
         action: () -> Unit
@@ -101,7 +118,10 @@ class ClipboardPanel(
         minWidth = 0
         minimumWidth = 0
         setPadding(dp(8), 0, dp(8), 0)
-        setOnClickListener { action() }
+        setOnClickListener {
+            liquidButtonBounce(this)
+            action()
+        }
     }
 
     private fun heading(textValue: String) {
