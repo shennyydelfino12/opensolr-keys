@@ -1,4 +1,4 @@
-name: Fix word suggestions hidden by tools
+name: Restore word suggestions while typing
 on:
   push:
     branches: [polish/rc-suggestion-bottom-row]
@@ -13,30 +13,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: polish/rc-suggestion-bottom-row
-      - name: Restore suggestions when typing
+      - name: Close expanded toolbar when predictions arrive
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('app/src/main/java/com/opensolr/keys/KeysService.kt')
           s = p.read_text()
-          old = '''    private fun showBar(p: Plan) {
-        val empty = p.search == null'''
+          old = '    private fun showBar(p: Plan) {\n'
           new = '''    private fun showBar(p: Plan) {
-        // The tools drawer must not hide word predictions once typing resumes.
-        // Keep the drawer open only while there is no word suggestion to display.
-        if (p.words.isNotEmpty() || p.fix != null || p.add != null || p.added != null) {
-            toolsExpanded = false
-        }
-        val empty = p.search == null'''
+              // Predictions take priority over the expanded tools drawer.
+              if (p.words.isNotEmpty() || p.fix != null || p.add != null || p.added != null) {
+                  toolsExpanded = false
+              }
+'''
           if s.count(old) != 1:
-              raise SystemExit(f'Expected one showBar match, found {s.count(old)}')
+              raise SystemExit('Could not safely locate showBar')
+          if 'Predictions take priority over the expanded tools drawer.' in s:
+              raise SystemExit('Already patched')
           p.write_text(s.replace(old, new, 1))
           PY
           git diff --check
-      - name: Commit suggestion visibility fix
+      - name: Commit suggestion priority fix
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add app/src/main/java/com/opensolr/keys/KeysService.kt
-          git commit -m 'Show word suggestions instead of expanded tools when typing'
+          git commit -m 'Prioritize word predictions over expanded toolbar'
           git push origin HEAD:polish/rc-suggestion-bottom-row
