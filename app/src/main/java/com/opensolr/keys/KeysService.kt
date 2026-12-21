@@ -1181,7 +1181,10 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
      * The text on the clipboard as one short line: a tap pastes all of it, as often as wanted. The × beside it empties the
      * clipboard, and only that takes it off the bar. A clip the copying app marked sensitive (a password) shows as dots.
      */
-    private fun clipItem(full: String) = BarView.Item(BarView.Kind.CLIP, clipLine, {
+    private fun clipItem(full: String) = BarView.Item(BarView.Kind.CLIP,
+        clipLine.replace('\n', ' ').let {
+            if (it.length > 22) it.take(22) + "…" else it
+        }, {
         currentInputConnection?.let { ic -> write(ic, full); updateShift(); updateBar() }
     }, {
         val cleared = android.os.Build.VERSION.SDK_INT >= 28 && runCatching { clipboard.clearPrimaryClip() }.isSuccess
