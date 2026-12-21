@@ -645,7 +645,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val pw = k.w * 1.8f * s
         val ph = k.h * 1.6f * s + stem
         // room above the keys for the tallest balloon of the top row
-        val above = (keyH * 1.3f * (1.6f * s + 1.15f + 0.6f * (s - 1f))).roundToInt()
+        val above = (keyH * 0.85f * (1.6f * s + 1.15f + 0.6f * (s - 1f))).roundToInt()
         getLocationInWindow(winPos)
         val wx = winPos[0]; val wy = winPos[1] - above
         val ww = width; val wh = height + above
@@ -653,7 +653,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val centred = k.x + k.w / 2 - pw / 2
         val flush = when { centred < 0f -> -1; centred + pw > width -> 1; else -> 0 }
         val bx = when (flush) { -1 -> k.x; 1 -> k.x + k.w - pw; else -> centred }
-        previewView.set(label, k.w, stem, keyH * 0.78f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
+        previewView.set(label, k.w, (stem * 0.45f), keyH * 0.78f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
         if (!preview.isShowing) { preview.width = ww; preview.height = wh; preview.contentView = previewView; preview.showAtLocation(this, android.view.Gravity.NO_GRAVITY, wx, wy) }
         else if (wx != previewX || wy != previewY || ww != preview.width || wh != preview.height) preview.update(wx, wy, ww, wh)
         previewX = wx; previewY = wy
