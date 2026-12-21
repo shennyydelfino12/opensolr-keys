@@ -104,7 +104,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             items[0].kind == Kind.PAGE &&
             items.drop(1).all { it.kind == Kind.WORD }) {
 
-            val toggleWidth = 42 * d
+            val toggleWidth = 36 * d
             val section = (w - toggleWidth) / 3f
 
             out.add(

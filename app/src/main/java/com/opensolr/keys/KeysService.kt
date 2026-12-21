@@ -1113,19 +1113,17 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
                 items.add(
                     BarView.Item(
                         BarView.Kind.PAGE,
-                        "‹ Back",
+                        "‹",
                         { toggleTools() }
                     )
                 )
 
-                clipNow()?.let { clip ->
-                    items.add(clipItem(clip))
-                }
+                // Clipboard shortcut removed from expanded tools.
 
                 items.add(
                     BarView.Item(
                         BarView.Kind.PAGE,
-                        "Settings",
+                        "⚙ Settings",
                         {
                             startActivity(
                                 android.content.Intent(
@@ -1141,7 +1139,7 @@ class KeysService : InputMethodService(), KeyboardView.Listener {
                 items.add(
                     BarView.Item(
                         BarView.Kind.PAGE,
-                        "Resize",
+                        "↔ Resize",
                         {
                             startActivity(
                                 android.content.Intent(
