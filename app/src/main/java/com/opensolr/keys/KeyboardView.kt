@@ -643,11 +643,11 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val label = if (mode == Mode.LETTERS && shift != Shift.OFF) k.text.uppercase() else k.text
         val s = balloonPercent / 100f
         // the body scales with the setting; the stem grows with it, so a bigger balloon also sits higher
-        val stem = k.h * 0.24f
-        val pw = k.w * 1.12f * s
-        val ph = k.h * 0.78f * s + stem
+        val stem = k.h * 0.20f
+        val pw = k.w * 1.25f * s
+        val ph = k.h * 0.98f * s + stem
         // room above the keys for the tallest balloon of the top row
-        val above = (keyH * (0.78f * s + 0.24f)).roundToInt()
+        val above = (keyH * (0.98f * s + 0.20f)).roundToInt()
         getLocationInWindow(winPos)
         val wx = winPos[0]; val wy = winPos[1] - above
         val ww = width; val wh = height + above
@@ -655,7 +655,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val centred = k.x + k.w / 2 - pw / 2
         val flush = when { centred < 0f -> -1; centred + pw > width -> 1; else -> 0 }
         val bx = when (flush) { -1 -> k.x; 1 -> k.x + k.w - pw; else -> centred }
-        previewView.set(label, k.w * 0.70f, stem, keyH * 0.50f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
+        previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
         if (!preview.isShowing) { preview.width = ww; preview.height = wh; preview.contentView = previewView; preview.showAtLocation(this, android.view.Gravity.NO_GRAVITY, wx, wy) }
         else if (wx != previewX || wy != previewY || ww != preview.width || wh != preview.height) preview.update(wx, wy, ww, wh)
         previewX = wx; previewY = wy
