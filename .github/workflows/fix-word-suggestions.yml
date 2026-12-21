@@ -1,0 +1,42 @@
+name: Fix word suggestions hidden by tools
+on:
+  push:
+    branches: [polish/rc-suggestion-bottom-row]
+    paths: ['.github/workflows/fix-word-suggestions.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-suggestion-bottom-row
+      - name: Restore suggestions when typing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/opensolr/keys/KeysService.kt')
+          s = p.read_text()
+          old = '''    private fun showBar(p: Plan) {
+        val empty = p.search == null'''
+          new = '''    private fun showBar(p: Plan) {
+        // The tools drawer must not hide word predictions once typing resumes.
+        // Keep the drawer open only while there is no word suggestion to display.
+        if (p.words.isNotEmpty() || p.fix != null || p.add != null || p.added != null) {
+            toolsExpanded = false
+        }
+        val empty = p.search == null'''
+          if s.count(old) != 1:
+              raise SystemExit(f'Expected one showBar match, found {s.count(old)}')
+          p.write_text(s.replace(old, new, 1))
+          PY
+          git diff --check
+      - name: Commit suggestion visibility fix
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/KeysService.kt
+          git commit -m 'Show word suggestions instead of expanded tools when typing'
+          git push origin HEAD:polish/rc-suggestion-bottom-row
