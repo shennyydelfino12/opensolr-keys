@@ -39,7 +39,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         set(v) { if (field != v) { field = v; invalidate() } }
 
     private val d = resources.displayMetrics.density
-    private val chipH = 26 * d
+    private val chipH = 30 * d
     private val pad = 12 * d
     private val gap = 6 * d
     private val radius = 7 * d
@@ -49,7 +49,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
         this.color = color
     }
-    private val wordPaint = paint(16f)
+    private val wordPaint = paint(15f)
     private val emojiPaint = paint(22f)
     private val closePaint = paint(20f)
     private val clipPaint = paint(15f)
@@ -265,7 +265,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         bandClip.reset()
         bandClip.addRoundRect(band, floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f), android.graphics.Path.Direction.CW)
         c.save(); c.clipPath(bandClip)
-        val top = (band.top + band.bottom - chipH) / 2
+        val top = (band.top + band.bottom - chipH) / 2 + 2 * d
         for (l in laid) {
                 val liquidSave = c.save()
 
