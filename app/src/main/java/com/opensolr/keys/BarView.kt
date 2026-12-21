@@ -77,6 +77,9 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private var velocity: VelocityTracker? = null
 
     /** Shows [list]; [home] puts the row back at its start. */
+    private var liquidProgress = 1f
+    private var liquidAnimator: android.animation.ValueAnimator? = null
+
     private var liquidExpanded = false
     private var liquidInitialized = false
 
@@ -89,27 +92,39 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         liquidInitialized = true
 
         if (animateChange) {
+            // Stop the old whole-toolbar animation.
             animate().cancel()
+            translationX = 0f
+            scaleX = 1f
+            alpha = 1f
 
-            pivotX = 18f * d
-            pivotY = height / 2f
+            liquidAnimator?.cancel()
 
-            // Liquid-inspired movement from the left toggle.
-            translationX = if (expanded) -18f * d else 12f * d
-            scaleX = if (expanded) 0.82f else 1.06f
-            alpha = 0.35f
+            if (expanded) {
+                liquidProgress = 0f
 
-            animate()
-                .translationX(0f)
-                .scaleX(1f)
-                .alpha(1f)
-                .setDuration(if (expanded) 300L else 260L)
-                .setInterpolator(
-                    android.view.animation.PathInterpolator(
-                        0.2f, 0f, 0.2f, 1f
-                    )
-                )
-                .start()
+                liquidAnimator =
+                    android.animation.ValueAnimator.ofFloat(
+                        0f, 1f
+                    ).apply {
+                        duration = 360L
+                        interpolator =
+                            android.view.animation.PathInterpolator(
+                                0.2f, 0f, 0.15f, 1f
+                            )
+
+                        addUpdateListener {
+                            liquidProgress =
+                                it.animatedValue as Float
+                            invalidate()
+                        }
+
+                        start()
+                    }
+            } else {
+                liquidProgress = 1f
+                invalidate()
+            }
         }
 
         items = list
@@ -252,6 +267,45 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         c.save(); c.clipPath(bandClip)
         val top = (band.top + band.bottom - chipH) / 2
         for (l in laid) {
+                val liquidSave = c.save()
+
+                if (liquidExpanded &&
+                    l.item.kind == Kind.PAGE &&
+                    liquidProgress < 1f) {
+
+                    val index = laid.indexOf(l)
+
+                    // Each button emerges after the previous one.
+                    val delay = index * 0.10f
+
+                    val progress = (
+                        (liquidProgress - delay) /
+                        (1f - delay)
+                    ).coerceIn(0f, 1f)
+
+                    val eased = progress * progress *
+                        (3f - 2f * progress)
+
+                    val originX = 18f * d
+                    val centerX = l.x + l.w / 2f
+
+                    val offset =
+                        (originX - centerX) * (1f - eased)
+
+                    c.translate(offset, 0f)
+
+                    val scale = 0.55f + 0.45f * eased
+
+                    c.scale(
+                        scale,
+                        scale,
+                        centerX,
+                        top
+                    )
+                }
+
+                try {
+
             val pressed = l === held
             // RC-style three-section suggestion appearance.
                 if (l.item.kind == Kind.WORD &&
@@ -377,7 +431,11 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                     }
                 }
             }
-        }
+
+                } finally {
+                    c.restoreToCount(liquidSave)
+                }
+            }
         c.restore()
     }
 
