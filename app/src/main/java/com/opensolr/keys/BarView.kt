@@ -98,6 +98,26 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         val w = width.toFloat()
         if (w <= 0f) return
         val out = ArrayList<Laid>(items.size)
+
+        // RC-style equal-width layout for three word suggestions.
+        if (items.size == 3 && items.all { it.kind == Kind.WORD }) {
+            val section = w / 3f
+            for ((index, item) in items.withIndex()) {
+                out.add(
+                    Laid(
+                        item,
+                        index * section,
+                        section,
+                        item.label,
+                        -1f
+                    )
+                )
+            }
+            laid = out
+            contentW = w
+            return
+        }
+
         if (items.all { it.kind == Kind.CLIP }) {
             // nothing to suggest: the clipboard, if there is one, in the middle
             items.firstOrNull()?.let { clip ->
@@ -160,7 +180,47 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         val top = (band.top + band.bottom - chipH) / 2
         for (l in laid) {
             val pressed = l === held
-            when (l.item.kind) {
+            // RC-style three-section suggestion appearance.
+                if (laid.size == 3 &&
+                    laid.all { it.item.kind == Kind.WORD }) {
+
+                    val labelPaint = Paint(wordPaint).apply {
+                        color = android.graphics.Color.WHITE
+                        typeface = Typeface.DEFAULT_BOLD
+                        textAlign = Paint.Align.CENTER
+                    }
+
+                    val baseline = top -
+                        (labelPaint.ascent() + labelPaint.descent()) / 2f
+
+                    c.drawText(
+                        l.text,
+                        l.x + l.w / 2f,
+                        baseline,
+                        labelPaint
+                    )
+
+                    if (l != laid.last()) {
+                        val divider = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = android.graphics.Color.parseColor("#66666B")
+                            strokeWidth = 0.8f * d
+                        }
+
+                        val dx = l.x + l.w
+
+                        c.drawLine(
+                            dx,
+                            top - chipH * 0.32f,
+                            dx,
+                            top + chipH * 0.32f,
+                            divider
+                        )
+                    }
+
+                    continue
+                }
+
+                when (l.item.kind) {
                 Kind.FIX -> {
                     rect.set(l.x, top, l.x + l.w, top + chipH)
                     fill.color = FIX_RED; c.drawRoundRect(rect, radius, radius, fill)
