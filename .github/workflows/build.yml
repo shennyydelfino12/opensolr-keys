@@ -2,6 +2,9 @@ name: Build APK
 
 on:
   push:
+  pull_request:
+    branches: [luvette-ui-redesign]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -52,4 +55,3 @@ jobs:
           path: app/build/outputs/apk/github/debug/app-github-debug.apk
           archive: false
           if-no-files-found: error
-
