@@ -1,0 +1,50 @@
+name: Fix suggestion row clipping and crowding
+on:
+  push:
+    branches: [polish/rc-suggestion-bottom-row]
+    paths: ['.github/workflows/fix-suggestion-layout.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-suggestion-bottom-row
+      - name: Correct suggestion bar layout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          paths = {
+            'app/src/main/java/com/opensolr/keys/KeysService.kt': [
+              ('const val BAR_DP = 32', 'const val BAR_DP = 44'),
+              ('for ((e, a) in p.emojis) items.add(BarView.Item(BarView.Kind.EMOJI, e, a))', 'if (p.words.isEmpty() && p.fix == null && p.add == null && p.added == null) {\n                for ((e, a) in p.emojis) items.add(BarView.Item(BarView.Kind.EMOJI, e, a))\n            }'),
+              ('if (clip != null && emojiSearch == null && !panelOpen) items.add(clipItem(clip))', 'if (clip != null && emojiSearch == null && !panelOpen && p.words.isEmpty() && p.fix == null) items.add(clipItem(clip))'),
+            ],
+            'app/src/main/java/com/opensolr/keys/BarView.kt': [
+              ('val top = (band.top + band.bottom - chipH) / 2 + 2 * d', 'val top = (band.top + band.bottom - chipH) / 2'),
+              ('val baseline = top -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f', 'val baseline = top + chipH / 2f -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f'),
+              ('val baseline = top -\n                            (p.ascent() + p.descent()) / 2f', 'val baseline = top + chipH / 2f -\n                            (p.ascent() + p.descent()) / 2f'),
+            ],
+          }
+          staged = {}
+          for path, replacements in paths.items():
+              s = Path(path).read_text()
+              for old, new in replacements:
+                  if s.count(old) != 1:
+                      raise SystemExit(f'{path}: expected one match, got {s.count(old)}: {old}')
+                  s = s.replace(old, new, 1)
+              staged[path] = s
+          for path, s in staged.items():
+              Path(path).write_text(s)
+          PY
+          git diff --check
+      - name: Commit fixes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/KeysService.kt app/src/main/java/com/opensolr/keys/BarView.kt
+          git commit -m 'Center word suggestions and keep emoji suggestions separate'
+          git push origin HEAD:polish/rc-suggestion-bottom-row
