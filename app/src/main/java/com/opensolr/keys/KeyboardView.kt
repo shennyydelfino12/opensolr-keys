@@ -694,7 +694,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         /** How far below the line a letter must reach, in its own size, to count as having a tail. */
         const val TAIL = 0.12f
         /** The gap between split keys, as a share of a key's width (the Samsung keyboard's). */
-        const val SPLIT_GAP = 0.24f
+        const val SPLIT_GAP = 0.21f
         /** The iOS 27 keyboard's pads above and below the keys (dp), which with its row gaps make the keyboard's height. */
         const val IOS_TOP = 7f
         const val IOS_BOTTOM = 4f
@@ -705,7 +705,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         /** The number pads' columns. */
         const val PAD_COLUMNS = 4
         /** The pads' return key keeps its own corner, in dp. */
-        const val ENTER_RADIUS = 5f
+        const val ENTER_RADIUS = 7f
         /** Touch noise: a contact this soon after another, this close to it (in key sizes), is the same touch. */
         const val NOISE_MS = 40L
         const val NOISE_REACH = 0.6f
