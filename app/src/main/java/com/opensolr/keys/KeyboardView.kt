@@ -614,7 +614,9 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val alts = (if (mode.pad) Accents.ofPad(k.text, mode) else Accents.of(k.text, mode == Mode.LETTERS && shift != Shift.OFF)) ?: return
         // only the alternatives: the key's own letter is what a plain tap already gives
         val chars = alts
+        removeCallbacks(hidePreview)
         previewView.clear()
+        if (preview.isShowing) preview.dismiss()
         // a long row (the dot's twelve) narrows its cells to fit between the keyboard's edges: nothing leaves the screen
         val room = width - 2 * side - accentView.pad * 2
         val cellW = min(unit, room / chars.length)
@@ -641,11 +643,11 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val label = if (mode == Mode.LETTERS && shift != Shift.OFF) k.text.uppercase() else k.text
         val s = balloonPercent / 100f
         // the body scales with the setting; the stem grows with it, so a bigger balloon also sits higher
-        val stem = k.h * (1.15f + 0.6f * (s - 1f))
-        val pw = k.w * 1.8f * s
-        val ph = k.h * 1.6f * s + stem
+        val stem = k.h * 0.20f
+        val pw = k.w * 1.25f * s
+        val ph = k.h * 0.98f * s + stem
         // room above the keys for the tallest balloon of the top row
-        val above = (keyH * 0.85f * (1.6f * s + 1.15f + 0.6f * (s - 1f))).roundToInt()
+        val above = (keyH * (0.98f * s + 0.20f)).roundToInt()
         getLocationInWindow(winPos)
         val wx = winPos[0]; val wy = winPos[1] - above
         val ww = width; val wh = height + above
@@ -653,7 +655,7 @@ class KeyboardView(ctx: Context) : View(ctx) {
         val centred = k.x + k.w / 2 - pw / 2
         val flush = when { centred < 0f -> -1; centred + pw > width -> 1; else -> 0 }
         val bx = when (flush) { -1 -> k.x; 1 -> k.x + k.w - pw; else -> centred }
-        previewView.set(label, k.w, (stem * 0.45f), keyH * 0.78f * s, bx, above + k.y + k.h - ph, pw, ph, flush)
+        previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h * 0.45f - ph, pw, ph, flush)
         if (!preview.isShowing) { preview.width = ww; preview.height = wh; preview.contentView = previewView; preview.showAtLocation(this, android.view.Gravity.NO_GRAVITY, wx, wy) }
         else if (wx != previewX || wy != previewY || ww != preview.width || wh != preview.height) preview.update(wx, wy, ww, wh)
         previewX = wx; previewY = wy

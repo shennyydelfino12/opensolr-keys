@@ -1,0 +1,37 @@
+name: Position RC-style key preview
+on:
+  push:
+    branches: [fix/compact-key-popups]
+    paths: ['.github/workflows/compact-popup-fix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/compact-key-popups
+          persist-credentials: true
+      - name: Raise key preview without changing its size
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/opensolr/keys/KeyboardView.kt')
+          s = p.read_text()
+          old = 'previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h - ph, pw, ph, flush)'
+          new = 'previewView.set(label, k.w * 0.75f, stem, keyH * 0.60f * s, bx, above + k.y + k.h * 0.45f - ph, pw, ph, flush)'
+          if s.count(old) != 1:
+              raise SystemExit(f'Expected one preview position, found {s.count(old)}')
+          p.write_text(s.replace(old, new, 1))
+          PY
+          git diff --check
+      - name: Commit position correction
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/KeyboardView.kt
+          git commit -m 'Raise medium-size key popup above pressed key'
+          git push origin HEAD:fix/compact-key-popups
