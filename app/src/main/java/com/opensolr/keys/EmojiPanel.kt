@@ -145,7 +145,7 @@ class EmojiPanel(
                         val width = emojiPages.width.toFloat()
                         val complete =
                             width > 0f &&
-                            kotlin.math.abs(dx) > width * 0.22f &&
+                            kotlin.math.abs(dx) > width * 0.10f &&
                             neighbor != null
 
                         emojiSwipeBusy = true
@@ -205,6 +205,7 @@ class EmojiPanel(
         nextGrid.stretchMode = GridView.STRETCH_COLUMN_WIDTH
         nextGrid.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
         nextGrid.isVerticalScrollBarEnabled = false
+        nextGrid.setBackgroundColor(kb.colorBg)
         nextGrid.visibility = View.GONE
 
         emojiPages.clipChildren = true
