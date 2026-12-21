@@ -121,13 +121,20 @@ class ClipboardPanel(
     ): View {
         val box = LinearLayout(context).apply {
             orientation = VERTICAL
-            background = shape()
-            setPadding(dp(9), dp(9), dp(9), dp(7))
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(14).toFloat()
+                setStroke(
+                    dp(1).coerceAtLeast(1),
+                    Color.rgb(88, 88, 94)
+                )
+            }
+            setPadding(dp(10), dp(10), dp(10), dp(8))
         }
 
         val preview = TextView(context).apply {
             text = entry.text
-            textSize = 14f
+            textSize = 13f
             setTextColor(Color.WHITE)
             maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -159,7 +166,7 @@ class ClipboardPanel(
                 }
                 refresh()
             },
-            LayoutParams(0, dp(28), 1f)
+            LayoutParams(0, dp(32), 1f)
         )
 
         actions.addView(
@@ -167,9 +174,10 @@ class ClipboardPanel(
                 history.delete(entry.text)
                 refresh()
             },
-            LayoutParams(0, dp(28), 1f)
+            LayoutParams(0, dp(32), 1f)
         )
 
+        actions.alpha = 0.88f
         box.addView(actions)
 
         return box
