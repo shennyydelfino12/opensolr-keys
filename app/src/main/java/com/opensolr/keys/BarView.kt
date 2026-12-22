@@ -17,7 +17,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** Canvas-based suggestion bar with independent label and dismiss touch zones. */
+/** Lightweight, flat suggestion strip. Touch actions retain the full, untruncated labels. */
 class BarView(ctx: Context, private val keyColor: Int, private val pressColor: Int, private val ink: Int, private val glass: Glass) : View(ctx) {
     enum class Kind { WORD, EMOJI, FIX, CLIP, SEARCH, CLOSE, ADD, ADDED, PAGE }
     class Item(val kind: Kind, val label: String, val tap: () -> Unit, val close: (() -> Unit)? = null)
@@ -27,136 +27,144 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     var quiet = false
         set(v) { if (field != v) { field = v; invalidate() } }
     private val d = resources.displayMetrics.density
-    private val chipH = 26 * d
-    private val pad = 12 * d
-    private val gap = 6 * d
-    private val radius = 7 * d
-    private val dismissWidth = 32f * d
-    private val labelPadding = 10f * d
+    private val chipH = 26f * d
+    private val pad = 10f * d
+    private val gap = 6f * d
+    private val radius = 8f * d
+    private val closeWidth = 32f * d
     private fun paint(sp: Float, bold: Boolean = false, color: Int = ink) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
-        typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
+        typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
         this.color = color
     }
-    private val wordPaint = paint(17f, true, Color.WHITE).apply { textAlign = Paint.Align.CENTER }
-    private val emojiPaint = paint(22f).apply { textAlign = Paint.Align.CENTER }
-    private val closePaint = paint(20f).apply { textAlign = Paint.Align.CENTER }
-    private val clipPaint = paint(15f)
-    private val fixPaint = paint(17f, true, Color.WHITE)
-    private val markPaint = paint(19f, true, Color.parseColor("#007AFF"))
+    private val wordPaint = paint(16f, true, Color.WHITE).apply { textAlign = Paint.Align.CENTER }
+    private val emojiPaint = paint(21f).apply { textAlign = Paint.Align.CENTER }
+    private val fixPaint = paint(16f, true, Color.WHITE)
+    private val clipPaint = paint(14f)
+    private val toolPaint = paint(16f)
+    private val closePaint = paint(19f).apply { textAlign = Paint.Align.CENTER }
+    private val markPaint = paint(17f, true, Color.parseColor("#007AFF"))
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.parseColor("#66666B"); strokeWidth = 0.8f * d }
+    private val divider = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#55555A"); strokeWidth = 0.7f * d }
     private val rect = RectF()
     private val band = RectF()
-    private data class Laid(val item: Item, val x: Float, val w: Float, val text: String, val closeAt: Float = -1f)
-    private var laid: List<Laid> = emptyList()
+    private data class Slot(val item: Item, val x: Float, val width: Float, val text: String, val closeAt: Float = -1f)
+    private var slots: List<Slot> = emptyList()
     private var items: List<Item> = emptyList()
-    private var contentW = 0f
+    private var contentWidth = 0f
     private val scroller = OverScroller(ctx)
     private val slop = ViewConfiguration.get(ctx).scaledTouchSlop
     private val minFling = ViewConfiguration.get(ctx).scaledMinimumFlingVelocity
     private var velocity: VelocityTracker? = null
-    private var liquidProgress = 1f
-    private var liquidExpanded = false
-    private var liquidInitialized = false
-    private var liquidAnimator: android.animation.ValueAnimator? = null
+    private var held: Slot? = null
+    private var heldClose = false
+    private var mode = 0
+    private var downX = 0f
+    private var lastX = 0f
+    private var expanded = false
+    private var initialized = false
+    private var progress = 1f
+    private var animator: android.animation.ValueAnimator? = null
 
     fun show(list: List<Item>, home: Boolean) {
-        val expanded = list.firstOrNull()?.label == "‹"
-        if (liquidInitialized && expanded != liquidExpanded) {
-            liquidAnimator?.cancel()
-            if (expanded) {
-                liquidProgress = 0f
-                liquidAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-                    duration = 360L
-                    interpolator = android.view.animation.PathInterpolator(0.2f, 0f, 0.15f, 1f)
-                    addUpdateListener { liquidProgress = it.animatedValue as Float; invalidate() }
+        val nextExpanded = list.firstOrNull()?.label == "‹"
+        if (initialized && nextExpanded != expanded) {
+            animator?.cancel()
+            if (nextExpanded) {
+                progress = 0f
+                animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 260L
+                    addUpdateListener { progress = it.animatedValue as Float; invalidate() }
                     start()
                 }
-            } else liquidProgress = 1f
+            } else progress = 1f
         }
-        liquidExpanded = expanded
-        liquidInitialized = true
-        val words = list.filter { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED || it.kind == Kind.WORD }
+        initialized = true
+        expanded = nextExpanded
+        val words = list.filter { it.kind in setOf(Kind.WORD, Kind.FIX, Kind.ADD, Kind.ADDED) }
         val emojis = list.filter { it.kind == Kind.EMOJI }
-        items = if (words.isNotEmpty()) list.filter { it.kind == Kind.PAGE }.take(1) + words.take(2) + emojis.take(3) else list
+        // Do not discard the clipboard when suggestions exist: it remains a compact trailing chip.
+        items = if (words.isNotEmpty()) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + words.take(2) + emojis.take(3) + list.filter { it.kind == Kind.CLIP }.take(1)
+        } else list
         place()
         if (home) { scroller.forceFinished(true); scrollTo(0, 0) }
         else scrollTo(min(scrollX, maxScroll()), 0)
         invalidate()
     }
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { place() }
-    private fun textPaint(kind: Kind): TextPaint = when (kind) {
+    private fun labelPaint(kind: Kind): TextPaint = when (kind) {
         Kind.WORD -> wordPaint
         Kind.EMOJI -> emojiPaint
         Kind.FIX -> fixPaint
         Kind.CLIP -> clipPaint
-        else -> wordPaint
+        else -> toolPaint
     }
-    private fun clipped(label: String, p: TextPaint, space: Float): String =
-        TextUtils.ellipsize(label, p, space.coerceAtLeast(0f), TextUtils.TruncateAt.END).toString()
-    private fun slot(item: Item, x: Float, w: Float, closeAt: Float = -1f): Laid {
-        val prefix = if (item.kind == Kind.ADD || item.kind == Kind.ADDED) 34f * d else 0f
-        val reserved = if (closeAt >= 0f) (x + w - closeAt) else 0f
-        val margin = if (item.kind == Kind.EMOJI) 4f * d else 20f * d
-        return Laid(item, x, w, clipped(item.label, textPaint(item.kind), w - margin - prefix - reserved), closeAt)
+    private fun slot(item: Item, x: Float, width: Float, closeAt: Float = -1f): Slot {
+        val prefix = if (item.kind == Kind.ADD || item.kind == Kind.ADDED) 28f * d else 0f
+        val reserved = if (closeAt >= 0f) x + width - closeAt else 0f
+        val inset = if (item.kind == Kind.EMOJI) 4f * d else 18f * d
+        val available = (width - inset - prefix - reserved).coerceAtLeast(0f)
+        val label = TextUtils.ellipsize(item.label, labelPaint(item.kind), available, TextUtils.TruncateAt.END).toString()
+        return Slot(item, x, width, label, closeAt)
     }
     private fun place() {
         val w = width.toFloat()
         if (w <= 0f) return
-        val out = ArrayList<Laid>(items.size)
+        val out = ArrayList<Slot>()
         val toggle = items.firstOrNull()?.takeIf { it.kind == Kind.PAGE && it.label == "☰" }
-        val words = items.filter { it.kind == Kind.WORD || it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+        val words = items.filter { it.kind in setOf(Kind.WORD, Kind.FIX, Kind.ADD, Kind.ADDED) }
         val emojis = items.filter { it.kind == Kind.EMOJI }
+        val clipboard = items.firstOrNull { it.kind == Kind.CLIP }
         if (toggle != null && words.isNotEmpty()) {
-            val toggleWidth = 36f * d
-            out.add(slot(toggle, 0f, toggleWidth))
-            val available = (w - toggleWidth).coerceAtLeast(0f)
+            val toggleW = 36f * d
+            out.add(slot(toggle, 0f, toggleW))
+            val available = (w - toggleW).coerceAtLeast(0f)
             val wordShare = if (emojis.isNotEmpty()) 0.62f else 1f
-            val wordWidth = available * wordShare / words.size
-            val emojiWidth = if (emojis.isEmpty()) 0f else available * (1f - wordShare) / emojis.size
-            var x = toggleWidth
+            val wordW = available * wordShare / words.size
+            val emojiW = if (emojis.isEmpty()) 0f else available * (1f - wordShare) / emojis.size
+            var x = toggleW
             for (item in words) {
-                // Keep a full dismiss zone; on narrow slots, shorten the label instead of hiding dismiss.
-                val closeAt = if (item.kind == Kind.FIX && item.close != null) x + wordWidth - dismissWidth else -1f
-                out.add(slot(item, x, wordWidth, closeAt)); x += wordWidth
+                val close = if (item.kind == Kind.FIX && item.close != null) x + wordW - closeWidth else -1f
+                out.add(slot(item, x, wordW, close)); x += wordW
             }
-            for (item in emojis) { out.add(slot(item, x, emojiWidth)); x += emojiWidth }
-            laid = out; contentW = w; return
-        }
-        if (items.isNotEmpty() && items.all { it.kind == Kind.WORD }) {
-            val section = w / items.size
-            for ((i, item) in items.withIndex()) out.add(slot(item, i * section, section))
-            laid = out; contentW = w; return
+            for (item in emojis) { out.add(slot(item, x, emojiW)); x += emojiW }
+            // The clipboard stays reachable by scrolling, never overlays the two words and three emojis.
+            if (clipboard != null) {
+                out.add(slot(clipboard, x + gap, 116f * d, x + gap + 116f * d - closeWidth))
+                x += gap + 116f * d
+            }
+            slots = out
+            contentWidth = max(w, x)
+            return
         }
         var x = pad
-        var clipItem: Item? = null
         for (item in items) {
-            if (item.kind == Kind.CLIP) { clipItem = item; continue }
-            val p = textPaint(item.kind)
+            val p = labelPaint(item.kind)
+            val natural = p.measureText(item.label)
             val cw = when (item.kind) {
-                Kind.SEARCH -> max(20 * d + p.measureText(item.label), w * 0.65f)
-                Kind.FIX -> 52 * d + p.measureText(item.label)
-                Kind.ADD, Kind.ADDED -> 42 * d + p.measureText(item.label)
-                else -> 20 * d + p.measureText(item.label)
-            }.coerceAtMost(max(w - 2 * pad, 48 * d))
-            val closeAt = if (item.kind == Kind.FIX && item.close != null) x + cw - dismissWidth else -1f
-            out.add(slot(item, x, cw, closeAt))
+                Kind.CLIP -> 116f * d
+                Kind.FIX -> natural + 52f * d
+                Kind.ADD, Kind.ADDED -> natural + 40f * d
+                Kind.SEARCH -> max(natural + 20f * d, w * 0.60f)
+                else -> natural + 20f * d
+            }.coerceIn(36f * d, max(36f * d, w - 2 * pad))
+            val close = if (item.close != null) x + cw - closeWidth else -1f
+            out.add(slot(item, x, cw, close))
             x += cw + gap
         }
-        clipItem?.let {
-            val cw = (54 * d + clipPaint.measureText(it.label)).coerceAtMost(max(w - 2 * pad, 70 * d))
-            val at = max(x, w - pad - cw)
-            out.add(slot(it, at, cw, at + cw - 34 * d))
-            x = at + cw + gap
+        if (items.size == 1 && items[0].kind == Kind.CLIP) {
+            val only = out.first()
+            slots = listOf(slot(only.item, (w - only.width) / 2f, only.width, (w - only.width) / 2f + only.width - closeWidth))
+            contentWidth = w
+        } else {
+            slots = out
+            contentWidth = max(w, x - gap + pad)
         }
-        laid = out
-        contentW = max(w, x - gap + pad)
     }
-    private fun maxScroll() = max(0, (contentW - width).toInt())
-    private fun scrolls() = contentW > width + 1
-    private fun drawText(c: Canvas, text: String, x: Float, y: Float, p: Paint) {
-        c.drawText(text, x, y - (p.ascent() + p.descent()) / 2f, p)
+    private fun maxScroll() = max(0, (contentWidth - width).toInt())
+    private fun drawText(c: Canvas, s: String, x: Float, y: Float, p: Paint) {
+        c.drawText(s, x, y - (p.ascent() + p.descent()) / 2f, p)
     }
     override fun onDraw(c: Canvas) {
         val inset = 2f * d
@@ -165,67 +173,58 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         if (quiet) return
         c.save()
         c.clipRect(band)
-        val top = (band.top + band.bottom - chipH) / 2
-        for ((index, l) in laid.withIndex()) {
-            val saved = c.save()
+        val top = (band.top + band.bottom - chipH) / 2f
+        for ((index, s) in slots.withIndex()) {
+            val save = c.save()
             try {
-                c.clipRect(l.x, band.top, l.x + l.w, band.bottom)
-                if (liquidExpanded && l.item.kind == Kind.PAGE && liquidProgress < 1f) {
-                    val delay = index * 0.1f
-                    val p = ((liquidProgress - delay) / (1f - delay)).coerceIn(0f, 1f)
-                    val eased = p * p * (3f - 2f * p)
-                    val center = l.x + l.w / 2f
-                    c.translate((18f * d - center) * (1f - eased), 0f)
-                    c.scale(0.55f + 0.45f * eased, 0.55f + 0.45f * eased, center, top)
+                c.clipRect(s.x, band.top, s.x + s.width, band.bottom)
+                if (expanded && s.item.kind == Kind.PAGE && progress < 1f) {
+                    val p = ((progress - index * 0.1f) / (1f - index * 0.1f)).coerceIn(0f, 1f)
+                    c.scale(0.65f + 0.35f * p, 0.65f + 0.35f * p, s.x + s.width / 2f, band.centerY())
                 }
-                val pressed = l === held
-                when (l.item.kind) {
-                    Kind.WORD -> {
-                        drawText(c, l.text, l.x + l.w / 2, band.centerY(), wordPaint)
-                        if (index < laid.lastIndex) c.drawLine(l.x + l.w, top + chipH * 0.18f, l.x + l.w, top + chipH * 0.82f, line)
-                    }
-                    Kind.EMOJI -> drawText(c, l.text, l.x + l.w / 2, band.centerY(), emojiPaint)
-                    Kind.FIX, Kind.ADD, Kind.ADDED, Kind.CLIP -> {
-                        rect.set(l.x, top, l.x + l.w, top + chipH)
-                        fill.color = if (pressed) pressColor else keyColor
-                        c.drawRoundRect(rect, radius, radius, fill)
-                        if (l.item.kind == Kind.FIX) {
-                            line.color = Color.parseColor("#B30000")
-                            c.drawRoundRect(rect, radius, radius, line)
-                            line.color = Color.parseColor("#66666B")
+                val pressed = held === s
+                when (s.item.kind) {
+                    Kind.WORD, Kind.EMOJI -> {
+                        if (pressed) {
+                            rect.set(s.x + 2 * d, top, s.x + s.width - 2 * d, top + chipH)
+                            fill.color = pressColor
+                            c.drawRoundRect(rect, radius, radius, fill)
                         }
-                        val prefix = if (l.item.kind == Kind.ADD) "+" else if (l.item.kind == Kind.ADDED) "✓" else null
-                        if (prefix != null) drawText(c, prefix, l.x + 9 * d, band.centerY(), markPaint)
-                        val p = textPaint(l.item.kind).apply { textAlign = Paint.Align.LEFT }
-                        // Correction label is confined to the area before the dismiss zone.
-                        if (l.item.kind == Kind.FIX && l.closeAt >= 0f) {
-                            c.save()
-                            c.clipRect(l.x, top, l.closeAt - 2f * d, top + chipH)
-                            drawText(c, l.text, l.x + labelPadding, band.centerY(), p)
-                            c.restore()
-                            line.color = Color.parseColor("#66666B")
-                            c.drawLine(l.closeAt, top + 5f * d, l.closeAt, top + chipH - 5f * d, line)
-                        } else drawText(c, l.text, l.x + (if (prefix == null) 10 else 34) * d, band.centerY(), p)
-                        if (l.closeAt >= 0f) drawText(c, "×", (l.closeAt + l.x + l.w) / 2f, band.centerY(), closePaint)
+                        drawText(c, s.text, s.x + s.width / 2f, band.centerY(), labelPaint(s.item.kind))
+                        if (index < slots.lastIndex) c.drawLine(s.x + s.width, top + 5 * d, s.x + s.width, top + chipH - 5 * d, divider)
+                    }
+                    Kind.FIX, Kind.ADD, Kind.ADDED, Kind.CLIP -> {
+                        // Clipboard is flat like RC's suggestion strip, not a full-width grey pill.
+                        if (s.item.kind != Kind.CLIP) {
+                            rect.set(s.x + 2 * d, top, s.x + s.width - 2 * d, top + chipH)
+                            fill.color = if (pressed) pressColor else keyColor
+                            c.drawRoundRect(rect, radius, radius, fill)
+                        }
+                        val prefix = if (s.item.kind == Kind.ADD) "+" else if (s.item.kind == Kind.ADDED) "✓" else null
+                        if (prefix != null) drawText(c, prefix, s.x + 8 * d, band.centerY(), markPaint)
+                        val p = labelPaint(s.item.kind).apply { textAlign = Paint.Align.LEFT }
+                        c.save()
+                        c.clipRect(s.x, top, if (s.closeAt >= 0f) s.closeAt - 3 * d else s.x + s.width, top + chipH)
+                        drawText(c, s.text, s.x + (if (prefix != null) 28 else 9) * d, band.centerY(), p)
+                        c.restore()
+                        if (s.closeAt >= 0f) {
+                            c.drawLine(s.closeAt, top + 5 * d, s.closeAt, top + chipH - 5 * d, divider)
+                            drawText(c, "×", (s.closeAt + s.x + s.width) / 2f, band.centerY(), closePaint)
+                        }
                     }
                     else -> {
-                        rect.set(l.x, top, l.x + l.w, top + chipH)
+                        rect.set(s.x + 2 * d, top, s.x + s.width - 2 * d, top + chipH)
                         fill.color = if (pressed) pressColor else keyColor
                         c.drawRoundRect(rect, radius, radius, fill)
-                        val p = textPaint(l.item.kind).apply { textAlign = Paint.Align.LEFT }
-                        drawText(c, l.text, l.x + 10 * d, band.centerY(), p)
+                        val p = labelPaint(s.item.kind).apply { textAlign = Paint.Align.LEFT }
+                        drawText(c, s.text, s.x + 10 * d, band.centerY(), p)
                     }
                 }
-            } finally { c.restoreToCount(saved) }
+            } finally { c.restoreToCount(save) }
         }
         c.restore()
     }
-    private var held: Laid? = null
-    private var heldPart = 0
-    private var mode = 0
-    private var downX = 0f
-    private var lastX = 0f
-    private fun hit(x: Float): Laid? = laid.firstOrNull { x + scrollX >= it.x && x + scrollX < it.x + it.w }
+    private fun hit(x: Float): Slot? = slots.firstOrNull { x + scrollX >= it.x && x + scrollX < it.x + it.width }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (quiet) return false
         when (e.actionMasked) {
@@ -235,15 +234,15 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                 velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.addMovement(e) }
                 val h = hit(e.x)
                 when {
-                    h != null -> { held = h; heldPart = if (h.closeAt >= 0 && e.x + scrollX >= h.closeAt) 1 else 0; mode = 1; invalidate() }
-                    scrolls() -> mode = 2
+                    h != null -> { held = h; heldClose = h.closeAt >= 0 && e.x + scrollX >= h.closeAt; mode = 1; invalidate() }
+                    contentWidth > width + 1 -> mode = 2
                     else -> { mode = 3; forward(e) }
                 }
             }
             MotionEvent.ACTION_MOVE -> {
                 velocity?.addMovement(e)
                 when (mode) {
-                    1 -> if (abs(e.x - downX) > slop) { held = null; invalidate(); mode = if (scrolls()) 2 else 0 }
+                    1 -> if (abs(e.x - downX) > slop) { held = null; invalidate(); mode = if (contentWidth > width + 1) 2 else 0 }
                     2 -> scrollTo((scrollX + lastX - e.x).toInt().coerceIn(0, maxScroll()), 0)
                     3 -> forward(e)
                 }
@@ -252,7 +251,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             MotionEvent.ACTION_UP -> {
                 when (mode) {
                     1 -> held?.let { h ->
-                        val action = if (heldPart == 1) h.item.close else h.item.tap
+                        val action = if (heldClose) h.item.close else h.item.tap
                         held = null; invalidate()
                         if (action != null) { tapSound(); run(action) }
                     }
