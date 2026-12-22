@@ -1,0 +1,44 @@
+name: Apply actual keyboard UI fix
+on:
+  push:
+    branches: [polish/rc-keyboard-unified]
+    paths: ['.github/workflows/apply-source-ui-fix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-keyboard-unified
+      - name: Patch Kotlin UI files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          b = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          l = Path('app/src/main/java/com/opensolr/keys/Layouts.kt')
+          s, t = b.read_text(), l.read_text()
+          def replace(s, old, new):
+              assert s.count(old) == 1, (old, s.count(old))
+              return s.replace(old, new, 1)
+          s = replace(s, 'val baseline = top -\n                        (labelPaint.ascent()', 'val baseline = band.centerY() -\n                        (labelPaint.ascent()')
+          s = replace(s, 'val baseline = top -\n                            (p.ascent()', 'val baseline = band.centerY() -\n                            (p.ascent()')
+          s = replace(s, 'c.save(); c.clipPath(bandClip)', 'c.save(); c.clipRect(band)')
+          old = '        items = list\n        place()'
+          new = '        val predictions = list.filter { it.kind == Kind.WORD }\n        items = if (predictions.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {\n            list.filter { it.kind == Kind.PAGE }.take(1) + predictions.take(3)\n        } else list\n        place()'
+          s = replace(s, old, new)
+          t = replace(t, 'weight = 1.1f', 'weight = 1.18f')
+          t = replace(t, 'weight = 0.95f', 'weight = 1.0f')
+          t = replace(t, 'weight = 1.35f', 'weight = 1.45f')
+          b.write_text(s)
+          l.write_text(t)
+          PY
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/Layouts.kt
+          git commit -m 'Fix clipped predictions and bottom-row proportions'
+          git push origin HEAD:polish/rc-keyboard-unified

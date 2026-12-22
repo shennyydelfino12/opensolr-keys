@@ -1,0 +1,57 @@
+name: Apply unified RC-inspired keyboard UI
+on:
+  push:
+    branches: [polish/rc-keyboard-unified]
+    paths: ['.github/workflows/apply-unified-rc-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-keyboard-unified
+      - name: Apply coordinated suggestion and bottom row changes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          bar = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          layout = Path('app/src/main/java/com/opensolr/keys/Layouts.kt')
+          b, l = bar.read_text(), layout.read_text()
+          def replace_once(s, old, new):
+              if s.count(old) != 1:
+                  raise SystemExit(f'Expected one match, got {s.count(old)}: {old}')
+              return s.replace(old, new, 1)
+          b = replace_once(b, 'private val wordPaint = paint(17f)', 'private val wordPaint = paint(16f)')
+          b = replace_once(b, 'val toggleWidth = 32 * d', 'val toggleWidth = 36 * d')
+          b = replace_once(b, 'c.save(); c.clipPath(bandClip)', 'c.save(); c.clipRect(band)')
+          b = replace_once(b, 'val baseline = top -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f', 'val baseline = band.centerY() -\n                        (labelPaint.ascent() + labelPaint.descent()) / 2f')
+          b = replace_once(b, 'val baseline = top -\n                            (p.ascent() + p.descent()) / 2f', 'val baseline = band.centerY() -\n                            (p.ascent() + p.descent()) / 2f')
+          b = replace_once(b, '        items = list\n        place()', '''        items = if (list.any { it.kind == Kind.WORD }) {
+            list.filter { it.kind == Kind.WORD || it.kind == Kind.PAGE }.take(4)
+        } else list
+        place()''')
+          b = replace_once(b, '''                        l.text,
+                        l.x + l.w / 2f,
+                        baseline,
+                        labelPaint''', '''                        TextUtils.ellipsize(l.text, labelPaint, (l.w - 12f * d).coerceAtLeast(0f), TextUtils.TruncateAt.END).toString(),
+                        l.x + l.w / 2f,
+                        baseline,
+                        labelPaint''')
+          l = replace_once(l, 'Key(KType.MODE, modeLabel, weight = 1.1f)', 'Key(KType.MODE, modeLabel, weight = 1.20f)')
+          l = replace_once(l, 'Key(KType.EMOJI, "", weight = 0.95f)', 'Key(KType.EMOJI, "", weight = 1.00f)')
+          l = replace_once(l, 'Key(KType.ENTER, "\\n", "return", weight = 1.35f)', 'Key(KType.ENTER, "\\n", "return", weight = 1.45f)')
+          bar.write_text(b)
+          layout.write_text(l)
+          PY
+          git diff --check
+      - name: Commit coordinated UI update
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/Layouts.kt
+          git commit -m 'Align suggestion text and balance RC-style bottom row'
+          git push origin HEAD:polish/rc-keyboard-unified

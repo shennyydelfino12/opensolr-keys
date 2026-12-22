@@ -1,0 +1,56 @@
+name: Patch RC-style keyboard source
+on:
+  push:
+    branches: [polish/rc-keyboard-unified]
+    paths: ['.github/workflows/patch-real-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-keyboard-unified
+      - name: Update actual keyboard Kotlin files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          bpath = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          lpath = Path('app/src/main/java/com/opensolr/keys/Layouts.kt')
+          b, l = bpath.read_text(), lpath.read_text()
+          def sub(s, pattern, replacement, label):
+              updated, count = re.subn(pattern, replacement, s, count=1)
+              if count != 1: raise SystemExit(f'Missing expected {label}: {pattern}')
+              print('Changed:', label)
+              return updated
+          b = sub(b, r'private val wordPaint = paint\(17f\)', 'private val wordPaint = paint(16f, true)', 'word font')
+          b = sub(b, r'val toggleWidth = 32 \* d', 'val toggleWidth = 36 * d', 'menu width')
+          b = sub(b, r'val baseline = top -', 'val baseline = band.centerY() -', 'first word baseline')
+          b = sub(b, r'val baseline = top -', 'val baseline = band.centerY() -', 'second word baseline')
+          b = sub(b, r'c\.save\(\); c\.clipPath\(bandClip\)', 'c.save(); c.clipRect(band)', 'text clipping')
+          b = sub(b, r'        items = list\n        place\(\)', '''        // Three predictions get the entire strip, without emoji crowding.
+        val words = list.filter { it.kind == Kind.WORD }
+        items = if (words.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + words.take(3)
+        } else list
+        place()''', 'three predictions')
+          l = sub(l, r'Key\(KType\.MODE, modeLabel, weight = 1\.1f\)', 'Key(KType.MODE, modeLabel, weight = 1.18f)', '123 key')
+          l = sub(l, r'Key\(KType\.EMOJI, "", weight = 0\.95f\)', 'Key(KType.EMOJI, "", weight = 1.0f)', 'emoji key')
+          l = sub(l, r'Key\(KType\.ENTER, "\\n", "return", weight = 1\.35f\)', 'Key(KType.ENTER, "\\n", "return", weight = 1.45f)', 'enter key')
+          bpath.write_text(b)
+          lpath.write_text(l)
+          PY
+          git diff --check
+          git diff --stat
+      - name: Commit actual UI source files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/Layouts.kt
+          git diff --cached --quiet && { echo 'No source changes'; exit 1; }
+          git commit -m 'Actually center word predictions and balance bottom row'
+          git push origin HEAD:polish/rc-keyboard-unified

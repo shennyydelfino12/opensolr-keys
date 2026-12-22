@@ -127,7 +127,12 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             }
         }
 
-        items = list
+        val predictions = list.filter { it.kind == Kind.WORD }
+        val corrections = list.filter { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+        val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()
+        items = if (hasWords) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(3)
+        } else list
         place()
         if (home) { scroller.forceFinished(true); scrollTo(0, 0) } else scrollTo(min(scrollX, maxScroll()), 0)
         invalidate()
@@ -264,7 +269,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         if (quiet) return
         bandClip.reset()
         bandClip.addRoundRect(band, floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f), android.graphics.Path.Direction.CW)
-        c.save(); c.clipPath(bandClip)
+        c.save(); c.clipRect(band)
         val top = (band.top + band.bottom - chipH) / 2
         for (l in laid) {
                 val liquidSave = c.save()
@@ -321,7 +326,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                         textAlign = Paint.Align.CENTER
                     }
 
-                    val baseline = top -
+                    val baseline = band.centerY() -
                         (labelPaint.ascent() + labelPaint.descent()) / 2f
 
                     c.drawText(
@@ -392,7 +397,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                             textAlign = Paint.Align.CENTER
                         }
 
-                        val baseline = top -
+                        val baseline = band.centerY() -
                             (p.ascent() + p.descent()) / 2f
 
                         c.drawText(
