@@ -37,8 +37,8 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
         this.color = color
     }
-    private val wordPaint = paint(17f, true, Color.WHITE)
-    private val emojiPaint = paint(22f)
+    private val wordPaint = paint(17f, true, Color.WHITE).apply { textAlign = Paint.Align.CENTER }
+    private val emojiPaint = paint(22f).apply { textAlign = Paint.Align.CENTER }
     private val closePaint = paint(20f)
     private val clipPaint = paint(15f)
     private val fixPaint = paint(17f, true, Color.WHITE)
@@ -98,7 +98,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private fun slot(item: Item, x: Float, w: Float, closeAt: Float = -1f): Laid {
         val prefix = if (item.kind == Kind.ADD || item.kind == Kind.ADDED) 34f * d else 0f
         val reserved = if (closeAt >= 0f) (x + w - closeAt) else 0f
-        val margin = if (item.kind == Kind.EMOJI) 4f * d else 16f * d
+        val margin = if (item.kind == Kind.EMOJI) 4f * d else 20f * d
         return Laid(item, x, w, clipped(item.label, textPaint(item.kind), w - margin - prefix - reserved), closeAt)
     }
     private fun place() {
@@ -108,7 +108,6 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         val toggle = items.firstOrNull()?.takeIf { it.kind == Kind.PAGE && it.label == "☰" }
         val words = items.filter { it.kind == Kind.WORD || it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
         val emojis = items.filter { it.kind == Kind.EMOJI }
-        // Preserve the existing two-word / three-emoji arrangement, including when fewer emojis exist.
         if (toggle != null && words.isNotEmpty()) {
             val toggleWidth = 36f * d
             out.add(slot(toggle, 0f, toggleWidth))
@@ -117,7 +116,10 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             val wordWidth = available * wordShare / words.size
             val emojiWidth = if (emojis.isEmpty()) 0f else available * (1f - wordShare) / emojis.size
             var x = toggleWidth
-            for (item in words) { out.add(slot(item, x, wordWidth)); x += wordWidth }
+            for (item in words) {
+                val closeAt = if (item.kind == Kind.FIX && item.close != null && wordWidth >= 64f * d) x + wordWidth - 32f * d else -1f
+                out.add(slot(item, x, wordWidth, closeAt)); x += wordWidth
+            }
             for (item in emojis) { out.add(slot(item, x, emojiWidth)); x += emojiWidth }
             laid = out; contentW = w; return
         }
@@ -137,7 +139,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                 Kind.ADD, Kind.ADDED -> 42 * d + p.measureText(item.label)
                 else -> 20 * d + p.measureText(item.label)
             }.coerceAtMost(max(w - 2 * pad, 48 * d))
-            val closeAt = if (item.kind == Kind.FIX) x + cw - 30 * d else -1f
+            val closeAt = if (item.kind == Kind.FIX && item.close != null) x + cw - 32 * d else -1f
             out.add(slot(item, x, cw, closeAt))
             x += cw + gap
         }
@@ -166,6 +168,8 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         for ((index, l) in laid.withIndex()) {
             val saved = c.save()
             try {
+                // Clip each label to its own touch slot so long emoji sequences never overlap neighbors.
+                c.clipRect(l.x, band.top, l.x + l.w, band.bottom)
                 if (liquidExpanded && l.item.kind == Kind.PAGE && liquidProgress < 1f) {
                     val delay = index * 0.1f
                     val p = ((liquidProgress - delay) / (1f - delay)).coerceIn(0f, 1f)
@@ -180,9 +184,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                         drawText(c, l.text, l.x + l.w / 2, band.centerY(), wordPaint)
                         if (index < laid.lastIndex) c.drawLine(l.x + l.w, top + chipH * 0.18f, l.x + l.w, top + chipH * 0.82f, line)
                     }
-                    Kind.EMOJI -> {
-                        drawText(c, l.text, l.x + l.w / 2, band.centerY(), emojiPaint.apply { textAlign = Paint.Align.CENTER })
-                    }
+                    Kind.EMOJI -> drawText(c, l.text, l.x + l.w / 2, band.centerY(), emojiPaint)
                     Kind.FIX, Kind.ADD, Kind.ADDED, Kind.CLIP -> {
                         rect.set(l.x, top, l.x + l.w, top + chipH)
                         fill.color = if (pressed) pressColor else keyColor
@@ -196,13 +198,14 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                         if (prefix != null) drawText(c, prefix, l.x + 9 * d, band.centerY(), markPaint)
                         val p = textPaint(l.item.kind).apply { textAlign = Paint.Align.LEFT }
                         drawText(c, l.text, l.x + (if (prefix == null) 10 else 34) * d, band.centerY(), p)
-                        if (l.closeAt >= 0f) drawText(c, "×", l.closeAt + 8 * d, band.centerY(), closePaint)
+                        if (l.closeAt >= 0f) drawText(c, "×", l.closeAt + 10 * d, band.centerY(), closePaint)
                     }
                     else -> {
                         rect.set(l.x, top, l.x + l.w, top + chipH)
                         fill.color = if (pressed) pressColor else keyColor
                         c.drawRoundRect(rect, radius, radius, fill)
-                        drawText(c, l.text, l.x + 10 * d, band.centerY(), textPaint(l.item.kind).apply { textAlign = Paint.Align.LEFT })
+                        val p = textPaint(l.item.kind).apply { textAlign = Paint.Align.LEFT }
+                        drawText(c, l.text, l.x + 10 * d, band.centerY(), p)
                     }
                 }
             } finally { c.restoreToCount(saved) }
@@ -214,6 +217,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private var mode = 0
     private var downX = 0f
     private var lastX = 0f
+    // The entire 32dp-high bar is tappable, not only the 26dp visual chip.
     private fun hit(x: Float): Laid? = laid.firstOrNull { x + scrollX >= it.x && x + scrollX < it.x + it.w }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (quiet) return false
