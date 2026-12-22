@@ -1,0 +1,65 @@
+name: Repair RC mixed suggestions
+on:
+  push:
+    branches: [polish/rc-new-suggestions]
+    paths: ['.github/workflows/rc-mixed-repair.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-new-suggestions
+      - name: Patch actual Kotlin file
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          s=p.read_text()
+          a='        val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()'
+          b='        val emojis = list.filter { it.kind == Kind.EMOJI }\n'+a
+          assert s.count(a)==1
+          s=s.replace(a,b,1)
+          a='(corrections + predictions).take(3)'
+          b='(corrections + predictions).take(2) + emojis.take(3)'
+          assert s.count(a)==1
+          s=s.replace(a,b,1)
+          anchor='        if (items.all { it.kind == Kind.CLIP }) {'
+          block='''        // Fixed word and emoji slots in the updated RC style.
+          if (items.firstOrNull()?.kind == Kind.PAGE && items.any { it.kind == Kind.EMOJI }) {
+              val words = items.drop(1).filter { it.kind == Kind.WORD || it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+              val emojis = items.filter { it.kind == Kind.EMOJI }
+              val toggle = 36f * d
+              val available = w - toggle
+              val wordWidth = available * 0.31f
+              val emojiWidth = (available - words.size * wordWidth) / emojis.size.coerceAtLeast(1)
+              out.add(Laid(items[0], 0f, toggle, items[0].label, -1f))
+              var x = toggle
+              for (item in words) {
+                  out.add(Laid(item, x, wordWidth, item.label, -1f))
+                  x += wordWidth
+              }
+              for (item in emojis) {
+                  out.add(Laid(item, x, emojiWidth, item.label, -1f))
+                  x += emojiWidth
+              }
+              laid = out
+              contentW = w
+              return
+          }
+
+          '''
+          block='\n'.join(line[2:] if line.startswith('  ') else line for line in block.split('\n'))
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,block+anchor,1))
+          PY
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt
+          git commit -m 'Apply mixed word emoji suggestion layout'
+          git push origin HEAD:polish/rc-new-suggestions
