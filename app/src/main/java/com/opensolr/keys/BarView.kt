@@ -17,7 +17,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** Canvas-based suggestion bar. Display labels can be shortened without changing their actions. */
+/** Canvas-based suggestion bar with independent label and dismiss touch zones. */
 class BarView(ctx: Context, private val keyColor: Int, private val pressColor: Int, private val ink: Int, private val glass: Glass) : View(ctx) {
     enum class Kind { WORD, EMOJI, FIX, CLIP, SEARCH, CLOSE, ADD, ADDED, PAGE }
     class Item(val kind: Kind, val label: String, val tap: () -> Unit, val close: (() -> Unit)? = null)
@@ -26,12 +26,13 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     var forward: (MotionEvent) -> Unit = {}
     var quiet = false
         set(v) { if (field != v) { field = v; invalidate() } }
-
     private val d = resources.displayMetrics.density
     private val chipH = 26 * d
     private val pad = 12 * d
     private val gap = 6 * d
     private val radius = 7 * d
+    private val dismissWidth = 32f * d
+    private val labelPadding = 10f * d
     private fun paint(sp: Float, bold: Boolean = false, color: Int = ink) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics)
         typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
@@ -39,7 +40,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     }
     private val wordPaint = paint(17f, true, Color.WHITE).apply { textAlign = Paint.Align.CENTER }
     private val emojiPaint = paint(22f).apply { textAlign = Paint.Align.CENTER }
-    private val closePaint = paint(20f)
+    private val closePaint = paint(20f).apply { textAlign = Paint.Align.CENTER }
     private val clipPaint = paint(15f)
     private val fixPaint = paint(17f, true, Color.WHITE)
     private val markPaint = paint(19f, true, Color.parseColor("#007AFF"))
@@ -84,7 +85,6 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         else scrollTo(min(scrollX, maxScroll()), 0)
         invalidate()
     }
-
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { place() }
     private fun textPaint(kind: Kind): TextPaint = when (kind) {
         Kind.WORD -> wordPaint
@@ -117,7 +117,8 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             val emojiWidth = if (emojis.isEmpty()) 0f else available * (1f - wordShare) / emojis.size
             var x = toggleWidth
             for (item in words) {
-                val closeAt = if (item.kind == Kind.FIX && item.close != null && wordWidth >= 64f * d) x + wordWidth - 32f * d else -1f
+                // Keep a full dismiss zone; on narrow slots, shorten the label instead of hiding dismiss.
+                val closeAt = if (item.kind == Kind.FIX && item.close != null) x + wordWidth - dismissWidth else -1f
                 out.add(slot(item, x, wordWidth, closeAt)); x += wordWidth
             }
             for (item in emojis) { out.add(slot(item, x, emojiWidth)); x += emojiWidth }
@@ -135,11 +136,11 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             val p = textPaint(item.kind)
             val cw = when (item.kind) {
                 Kind.SEARCH -> max(20 * d + p.measureText(item.label), w * 0.65f)
-                Kind.FIX -> 44 * d + p.measureText(item.label)
+                Kind.FIX -> 52 * d + p.measureText(item.label)
                 Kind.ADD, Kind.ADDED -> 42 * d + p.measureText(item.label)
                 else -> 20 * d + p.measureText(item.label)
             }.coerceAtMost(max(w - 2 * pad, 48 * d))
-            val closeAt = if (item.kind == Kind.FIX && item.close != null) x + cw - 32 * d else -1f
+            val closeAt = if (item.kind == Kind.FIX && item.close != null) x + cw - dismissWidth else -1f
             out.add(slot(item, x, cw, closeAt))
             x += cw + gap
         }
@@ -168,7 +169,6 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         for ((index, l) in laid.withIndex()) {
             val saved = c.save()
             try {
-                // Clip each label to its own touch slot so long emoji sequences never overlap neighbors.
                 c.clipRect(l.x, band.top, l.x + l.w, band.bottom)
                 if (liquidExpanded && l.item.kind == Kind.PAGE && liquidProgress < 1f) {
                     val delay = index * 0.1f
@@ -197,8 +197,16 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                         val prefix = if (l.item.kind == Kind.ADD) "+" else if (l.item.kind == Kind.ADDED) "✓" else null
                         if (prefix != null) drawText(c, prefix, l.x + 9 * d, band.centerY(), markPaint)
                         val p = textPaint(l.item.kind).apply { textAlign = Paint.Align.LEFT }
-                        drawText(c, l.text, l.x + (if (prefix == null) 10 else 34) * d, band.centerY(), p)
-                        if (l.closeAt >= 0f) drawText(c, "×", l.closeAt + 10 * d, band.centerY(), closePaint)
+                        // Correction label is confined to the area before the dismiss zone.
+                        if (l.item.kind == Kind.FIX && l.closeAt >= 0f) {
+                            c.save()
+                            c.clipRect(l.x, top, l.closeAt - 2f * d, top + chipH)
+                            drawText(c, l.text, l.x + labelPadding, band.centerY(), p)
+                            c.restore()
+                            line.color = Color.parseColor("#66666B")
+                            c.drawLine(l.closeAt, top + 5f * d, l.closeAt, top + chipH - 5f * d, line)
+                        } else drawText(c, l.text, l.x + (if (prefix == null) 10 else 34) * d, band.centerY(), p)
+                        if (l.closeAt >= 0f) drawText(c, "×", (l.closeAt + l.x + l.w) / 2f, band.centerY(), closePaint)
                     }
                     else -> {
                         rect.set(l.x, top, l.x + l.w, top + chipH)
@@ -217,7 +225,6 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private var mode = 0
     private var downX = 0f
     private var lastX = 0f
-    // The entire 32dp-high bar is tappable, not only the 26dp visual chip.
     private fun hit(x: Float): Laid? = laid.firstOrNull { x + scrollX >= it.x && x + scrollX < it.x + it.w }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (quiet) return false
