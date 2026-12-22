@@ -128,8 +128,10 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         }
 
         val predictions = list.filter { it.kind == Kind.WORD }
-        items = if (predictions.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {
-            list.filter { it.kind == Kind.PAGE }.take(1) + predictions.take(3)
+        val corrections = list.filter { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+        val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()
+        items = if (hasWords) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(3)
         } else list
         place()
         if (home) { scroller.forceFinished(true); scrollTo(0, 0) } else scrollTo(min(scrollX, maxScroll()), 0)
