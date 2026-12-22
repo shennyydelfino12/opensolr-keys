@@ -1,9 +1,9 @@
 name: Apply actual keyboard UI fix
 on:
-  workflow_dispatch:
   push:
     branches: [polish/rc-keyboard-unified]
     paths: ['.github/workflows/apply-source-ui-fix.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -22,16 +22,14 @@ jobs:
           l = Path('app/src/main/java/com/opensolr/keys/Layouts.kt')
           s, t = b.read_text(), l.read_text()
           def replace(s, old, new):
-              if s.count(old) != 1: raise ValueError((old, s.count(old)))
+              assert s.count(old) == 1, (old, s.count(old))
               return s.replace(old, new, 1)
           s = replace(s, 'val baseline = top -\n                        (labelPaint.ascent()', 'val baseline = band.centerY() -\n                        (labelPaint.ascent()')
           s = replace(s, 'val baseline = top -\n                            (p.ascent()', 'val baseline = band.centerY() -\n                            (p.ascent()')
           s = replace(s, 'c.save(); c.clipPath(bandClip)', 'c.save(); c.clipRect(band)')
-          s = replace(s, '        items = list\n        place()', '''        val predictions = list.filter { it.kind == Kind.WORD }
-        items = if (predictions.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {
-            list.filter { it.kind == Kind.PAGE }.take(1) + predictions.take(3)
-        } else list
-        place()''')
+          old = '        items = list\n        place()'
+          new = '        val predictions = list.filter { it.kind == Kind.WORD }\n        items = if (predictions.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {\n            list.filter { it.kind == Kind.PAGE }.take(1) + predictions.take(3)\n        } else list\n        place()'
+          s = replace(s, old, new)
           t = replace(t, 'weight = 1.1f', 'weight = 1.18f')
           t = replace(t, 'weight = 0.95f', 'weight = 1.0f')
           t = replace(t, 'weight = 1.35f', 'weight = 1.45f')
@@ -42,5 +40,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add app/src/main/java/com/opensolr/keys/BarView.kt app/src/main/java/com/opensolr/keys/Layouts.kt
-          git commit -m 'Fix suggestion clipping and bottom row geometry'
+          git commit -m 'Fix clipped predictions and bottom-row proportions'
           git push origin HEAD:polish/rc-keyboard-unified
