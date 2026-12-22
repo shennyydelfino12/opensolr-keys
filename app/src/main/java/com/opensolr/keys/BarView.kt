@@ -129,9 +129,10 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
 
         val predictions = list.filter { it.kind == Kind.WORD }
         val corrections = list.filter { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+        val emojis = list.filter { it.kind == Kind.EMOJI }
         val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()
         items = if (hasWords) {
-            list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(3)
+            list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(2) + emojis.take(3)
         } else list
         place()
         if (home) { scroller.forceFinished(true); scrollTo(0, 0) } else scrollTo(min(scrollX, maxScroll()), 0)
@@ -206,6 +207,29 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             contentW = w
             return
         }
+
+      // Fixed word and emoji slots in the updated RC style.
+if (items.firstOrNull()?.kind == Kind.PAGE && items.any { it.kind == Kind.EMOJI }) {
+  val words = items.drop(1).filter { it.kind == Kind.WORD || it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+  val emojis = items.filter { it.kind == Kind.EMOJI }
+  val toggle = 36f * d
+  val available = w - toggle
+  val wordWidth = available * 0.31f
+  val emojiWidth = (available - words.size * wordWidth) / emojis.size.coerceAtLeast(1)
+  out.add(Laid(items[0], 0f, toggle, items[0].label, -1f))
+  var x = toggle
+  for (item in words) {
+      out.add(Laid(item, x, wordWidth, item.label, -1f))
+      x += wordWidth
+  }
+  for (item in emojis) {
+      out.add(Laid(item, x, emojiWidth, item.label, -1f))
+      x += emojiWidth
+  }
+  laid = out
+  contentW = w
+  return
+}
 
         if (items.all { it.kind == Kind.CLIP }) {
             // nothing to suggest: the clipboard, if there is one, in the middle
