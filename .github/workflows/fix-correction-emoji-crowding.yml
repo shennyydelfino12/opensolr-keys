@@ -1,0 +1,42 @@
+name: Separate correction words from emoji chips
+on:
+  push:
+    branches: [polish/rc-keyboard-unified]
+    paths: ['.github/workflows/fix-correction-emoji-crowding.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-keyboard-unified
+      - name: Correct mixed suggestion strip
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          s = p.read_text()
+          old = '''        val predictions = list.filter { it.kind == Kind.WORD }
+        items = if (predictions.size >= 3 && list.none { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + predictions.take(3)
+        } else list'''
+          new = '''        val predictions = list.filter { it.kind == Kind.WORD }
+        val corrections = list.filter { it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+        val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()
+        // Word and correction chips share the strip; emoji chips belong in the emoji panel.
+        items = if (hasWords) {
+            list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(3)
+        } else list'''
+          if s.count(old) != 1: raise SystemExit('Expected exact suggestion selection block')
+          p.write_text(s.replace(old, new, 1))
+          PY
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt
+          git commit -m 'Keep emoji chips out of correction suggestions'
+          git push origin HEAD:polish/rc-keyboard-unified
