@@ -177,7 +177,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         for (item in items) {
             val natural = labelPaint(item.kind).measureText(item.label)
             val cw = when (item.kind) {
-                Kind.PAGE -> 36f * d
+                Kind.PAGE -> if (item.label == "≡" || item.label == "‹") 36f * d else (natural + 28f * d).coerceAtLeast(76f * d)
                 Kind.CLIP -> 116f * d
                 Kind.FIX -> natural + 52f * d
                 Kind.ADD, Kind.ADDED -> natural + 40f * d
