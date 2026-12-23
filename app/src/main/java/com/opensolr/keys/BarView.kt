@@ -90,7 +90,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         val start = progress
         if (abs(start - target) < 0.001f) { progress = target; done(); invalidate(); return }
         animator = ValueAnimator.ofFloat(start, target).apply {
-            duration = (340f * abs(target - start)).toLong().coerceAtLeast(90L)
+            duration = (420f * abs(target - start)).toLong().coerceAtLeast(90L)
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
             addUpdateListener { if (id == transitionId) { progress = it.animatedValue as Float; invalidate() } }
             addListener(object : android.animation.AnimatorListenerAdapter() {
@@ -211,12 +211,12 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
             val save = c.save()
             try {
                 if (liquid && s.item.kind != Kind.PAGE) {
-                    val delay = ((index - 1).coerceAtLeast(0) * 0.055f).coerceAtMost(0.35f)
+                    val delay = ((index - 1).coerceAtLeast(0) * 0.025f).coerceAtMost(0.35f)
                     val p = ((progress - delay) / (1f - delay)).coerceIn(0f, 1f)
                     val smooth = p * p * (3f - 2f * p)
                     val cx = s.x + s.width / 2f
                     c.translate((origin - cx) * (1f - smooth), 0f)
-                    c.scale(0.3f + 0.7f * smooth, 0.6f + 0.4f * smooth, cx, band.centerY())
+                    c.scale(0.65f + 0.35f * smooth, 0.85f + 0.15f * smooth, cx, band.centerY())
                 } else if (s.item.kind != Kind.PAGE) c.clipRect(s.x, band.top, s.x + s.width, band.bottom)
                 val pressed = held === s
                 when (s.item.kind) {
