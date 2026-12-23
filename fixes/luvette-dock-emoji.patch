@@ -1,0 +1,5 @@
+--- a/app/src/main/java/com/opensolr/keys/DockView.kt
++++ b/app/src/main/java/com/opensolr/keys/DockView.kt
+@@ -67,7 +67,7 @@
+-    private val buttons = intArrayOf(EMOJI, HIDE)
++    private val buttons = intArrayOf(HIDE)
