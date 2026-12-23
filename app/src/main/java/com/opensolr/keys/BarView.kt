@@ -210,7 +210,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         for ((index, s) in ordered) {
             val save = c.save()
             try {
-                if (liquid && s.item.kind != Kind.PAGE) {
+                if (liquid && expanded && s.item.kind == Kind.PAGE && index > 0) {
                     val delay = ((index - 1).coerceAtLeast(0) * 0.025f).coerceAtMost(0.35f)
                     val p = ((progress - delay) / (1f - delay)).coerceIn(0f, 1f)
                     val smooth = p * p * (3f - 2f * p)
