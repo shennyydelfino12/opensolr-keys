@@ -217,7 +217,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                     val cx = s.x + s.width / 2f
                     c.translate((origin - cx) * (1f - smooth), 0f)
                     c.scale(0.3f + 0.7f * smooth, 0.6f + 0.4f * smooth, cx, band.centerY())
-                } else c.clipRect(s.x, band.top, s.x + s.width, band.bottom)
+                } else if (s.item.kind != Kind.PAGE) c.clipRect(s.x, band.top, s.x + s.width, band.bottom)
                 val pressed = held === s
                 when (s.item.kind) {
                     Kind.WORD, Kind.EMOJI -> {
