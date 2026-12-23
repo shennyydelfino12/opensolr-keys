@@ -85,7 +85,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         val emojis = list.filter { it.kind == Kind.EMOJI }
         // Do not discard the clipboard when suggestions exist: it remains a compact trailing chip.
         items = if (words.isNotEmpty()) {
-            list.filter { it.kind == Kind.PAGE }.take(1) + words.take(2) + emojis.take(3) + list.filter { it.kind == Kind.CLIP }.take(1)
+            list.filter { it.kind == Kind.PAGE }.take(1) + words.take(if (emojis.isEmpty()) 3 else 2) + emojis.take(3) + list.filter { it.kind == Kind.CLIP }.take(1)
         } else list
         place()
         if (home) { scroller.forceFinished(true); scrollTo(0, 0) }
