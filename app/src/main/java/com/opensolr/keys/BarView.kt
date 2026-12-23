@@ -1,5 +1,8 @@
 package com.opensolr.keys
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -64,26 +67,15 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private var expanded = false
     private var initialized = false
     private var progress = 1f
-    private var animator: android.animation.ValueAnimator? = null
+    private var animator: ValueAnimator? = null
+    private var transitionId = 0
+    private var closing = false
+    private var pending: List<Item>? = null
+    private var pendingHome = false
 
-    fun show(list: List<Item>, home: Boolean) {
-        val nextExpanded = list.firstOrNull()?.label == "‹"
-        if (initialized && nextExpanded != expanded) {
-            animator?.cancel()
-            if (nextExpanded) {
-                progress = 0f
-                animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-                    duration = 260L
-                    addUpdateListener { progress = it.animatedValue as Float; invalidate() }
-                    start()
-                }
-            } else progress = 1f
-        }
-        initialized = true
-        expanded = nextExpanded
+    private fun applyItems(list: List<Item>, home: Boolean) {
         val words = list.filter { it.kind in setOf(Kind.WORD, Kind.FIX, Kind.ADD, Kind.ADDED) }
         val emojis = list.filter { it.kind == Kind.EMOJI }
-        // Do not discard the clipboard when suggestions exist: it remains a compact trailing chip.
         items = if (words.isNotEmpty()) {
             list.filter { it.kind == Kind.PAGE }.take(1) + words.take(if (emojis.isEmpty()) 3 else 2) + emojis.take(3) + list.filter { it.kind == Kind.CLIP }.take(1)
         } else list
@@ -92,6 +84,73 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         else scrollTo(min(scrollX, maxScroll()), 0)
         invalidate()
     }
+
+    private fun animateTo(target: Float, onFinished: () -> Unit = {}) {
+        animator?.cancel()
+        val id = ++transitionId
+        val start = progress
+        if (abs(start - target) < 0.001f) { progress = target; onFinished(); invalidate(); return }
+        animator = ValueAnimator.ofFloat(start, target).apply {
+            duration = (280f * abs(target - start)).toLong().coerceAtLeast(80L)
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { if (id == transitionId) { progress = it.animatedValue as Float; invalidate() } }
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!cancelled && id == transitionId) { progress = target; onFinished(); invalidate() }
+                }
+            })
+            start()
+        }
+    }
+
+    fun show(list: List<Item>, home: Boolean) {
+        val nextExpanded = list.firstOrNull()?.label == "‹"
+        if (!initialized) {
+            initialized = true
+            expanded = nextExpanded
+            progress = 1f
+            applyItems(list, home)
+            return
+        }
+        if (nextExpanded) {
+            if (closing) {
+                closing = false
+                pending = null
+                expanded = true
+                animateTo(1f)
+                return
+            }
+            if (!expanded) {
+                expanded = true
+                progress = 0f
+                applyItems(list, home)
+                animateTo(1f)
+                return
+            }
+            applyItems(list, home)
+            return
+        }
+        if (closing) { pending = list; pendingHome = home; return }
+        if (expanded) {
+            closing = true
+            pending = list
+            pendingHome = home
+            held = null
+            animateTo(0f) {
+                closing = false
+                expanded = false
+                val next = pending
+                pending = null
+                progress = 1f
+                if (next != null) applyItems(next, pendingHome)
+            }
+            return
+        }
+        applyItems(list, home)
+    }
+    override fun onDetachedFromWindow() { transitionId++; animator?.cancel(); animator = null; super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { place() }
     private fun labelPaint(kind: Kind): TextPaint = when (kind) {
         Kind.WORD -> wordPaint
@@ -129,7 +188,6 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                 out.add(slot(item, x, wordW, close)); x += wordW
             }
             for (item in emojis) { out.add(slot(item, x, emojiW)); x += emojiW }
-            // The clipboard stays reachable by scrolling, never overlays the two words and three emojis.
             if (clipboard != null) {
                 out.add(slot(clipboard, x + gap, 116f * d, x + gap + 116f * d - closeWidth))
                 x += gap + 116f * d
@@ -174,14 +232,21 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         c.save()
         c.clipRect(band)
         val top = (band.top + band.bottom - chipH) / 2f
-        for ((index, s) in slots.withIndex()) {
+        val liquid = expanded && progress < 1f
+        val origin = slots.firstOrNull()?.let { it.x + it.width / 2f } ?: 0f
+        // Draw emerging controls first, keeping the toggle on top.
+        val ordered = if (liquid) slots.withIndex().sortedByDescending { it.index } else slots.withIndex().toList()
+        for ((index, s) in ordered) {
             val save = c.save()
             try {
-                c.clipRect(s.x, band.top, s.x + s.width, band.bottom)
-                if (expanded && s.item.kind == Kind.PAGE && progress < 1f) {
-                    val p = ((progress - index * 0.1f) / (1f - index * 0.1f)).coerceIn(0f, 1f)
-                    c.scale(0.65f + 0.35f * p, 0.65f + 0.35f * p, s.x + s.width / 2f, band.centerY())
-                }
+                if (liquid && s.item.kind != Kind.PAGE) {
+                    val delay = ((index - 1).coerceAtLeast(0) * 0.045f).coerceAtMost(0.35f)
+                    val p = ((progress - delay) / (1f - delay)).coerceIn(0f, 1f)
+                    val smooth = p * p * (3f - 2f * p)
+                    val cx = s.x + s.width / 2f
+                    c.translate((origin - cx) * (1f - smooth), 0f)
+                    c.scale(0.42f + 0.58f * smooth, 0.65f + 0.35f * smooth, cx, band.centerY())
+                } else c.clipRect(s.x, band.top, s.x + s.width, band.bottom)
                 val pressed = held === s
                 when (s.item.kind) {
                     Kind.WORD, Kind.EMOJI -> {
@@ -194,7 +259,6 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                         if (index < slots.lastIndex) c.drawLine(s.x + s.width, top + 5 * d, s.x + s.width, top + chipH - 5 * d, divider)
                     }
                     Kind.FIX, Kind.ADD, Kind.ADDED, Kind.CLIP -> {
-                        // Clipboard is flat like RC's suggestion strip, not a full-width grey pill.
                         if (s.item.kind != Kind.CLIP) {
                             rect.set(s.x + 2 * d, top, s.x + s.width - 2 * d, top + chipH)
                             fill.color = if (pressed) pressColor else keyColor
@@ -224,7 +288,10 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
         }
         c.restore()
     }
-    private fun hit(x: Float): Slot? = slots.firstOrNull { x + scrollX >= it.x && x + scrollX < it.x + it.width }
+    private fun hit(x: Float): Slot? = slots.firstOrNull {
+        x + scrollX >= it.x && x + scrollX < it.x + it.width &&
+            (!expanded || progress >= 1f || it.item.kind == Kind.PAGE)
+    }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (quiet) return false
         when (e.actionMasked) {
@@ -235,6 +302,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
                 val h = hit(e.x)
                 when {
                     h != null -> { held = h; heldClose = h.closeAt >= 0 && e.x + scrollX >= h.closeAt; mode = 1; invalidate() }
+                    expanded && progress < 1f -> mode = 0
                     contentWidth > width + 1 -> mode = 2
                     else -> { mode = 3; forward(e) }
                 }
