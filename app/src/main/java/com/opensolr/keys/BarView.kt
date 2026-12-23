@@ -42,7 +42,7 @@ class BarView(ctx: Context, private val keyColor: Int, private val pressColor: I
     private val emojiPaint = paint(21f).apply { textAlign = Paint.Align.CENTER }
     private val fixPaint = paint(16f, true, Color.WHITE)
     private val clipPaint = paint(14f)
-    private val toolPaint = paint(16f)
+    private val toolPaint = paint(16f, true, Color.WHITE)
     private val closePaint = paint(19f).apply { textAlign = Paint.Align.CENTER }
     private val markPaint = paint(17f, true, Color.parseColor("#007AFF"))
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
