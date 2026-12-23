@@ -63,7 +63,7 @@ class DockView(ctx: Context, private val onEmoji: () -> Unit, private val onSett
     }
     private fun radiusOf(r: RectF) = minOf(CELL_RADIUS * d, r.height() / 2)
     private fun iconOf(r: RectF) = minOf(22 * d, r.height() * 0.8f)
-    private val buttons = intArrayOf(EMOJI, HIDE)
+    private val buttons = intArrayOf(HIDE)
     private val shapes = if (shape == null) IntArray(0) else IntArray(Shape.entries.size) { SHAPES + it }
     private val group = RectF()
     override fun onDraw(c: Canvas) {
