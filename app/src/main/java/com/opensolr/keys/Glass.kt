@@ -13,15 +13,11 @@ fun moreDots(c: Canvas, right: Float, y: Float, d: Float, paint: Paint) {
     for (i in 0..2) c.drawCircle(right - (1.1f + i * 3.6f) * d, y, 1.1f * d, paint)
 }
 
-/**
- * The look of the keyboard's own buttons (settings, Opensolr, emoji, hide), after the docks of the Opensolr apps: a soft
- * see-through fill, light falling on it from above, and a fine rim that catches that light at the top.
- */
+/** Shared glass for dock controls; the suggestion bar uses a quieter, flat top band. */
 class Glass(private val d: Float, private val fill: Int, private val pressFill: Int, private val edge: Int) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1 * d }
     private val r = RectF()
-    // the light depends only on where the shape is: made again only when that changes
     private var shadeTop = Float.NaN
     private var shadeBottom = Float.NaN
     private var sheen: Shader? = null
@@ -34,7 +30,7 @@ class Glass(private val d: Float, private val fill: Int, private val pressFill: 
         rimShade = LinearGradient(0f, top, 0f, bottom, mix(edge, Color.WHITE, RIM_LIGHT), edge, Shader.TileMode.CLAMP)
     }
 
-    /** A rounded rectangle of glass ([radius] half its height for a pill). */
+    /** A rounded glass button, unchanged for the dock controls. */
     fun round(c: Canvas, box: RectF, radius: Float, pressed: Boolean) {
         shade(box.top, box.bottom)
         paint.shader = null; paint.color = if (pressed) pressFill else fill
@@ -47,29 +43,14 @@ class Glass(private val d: Float, private val fill: Int, private val pressFill: 
     }
 
     private val shape = Path()
-    private val edgeLine = Path()
 
-    /** Glass rounded at its top corners only and open at the bottom, its rim along the top and the sides: it runs on into what is under it. */
+    /** Flat Midnight Silver suggestion band: keep top corner geometry, remove the bright gradient and rim. */
     fun roundTop(c: Canvas, box: RectF, radius: Float, pressed: Boolean) {
-        shade(box.top, box.bottom)
         shape.reset()
         shape.addRoundRect(box, floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f), Path.Direction.CW)
-        paint.shader = null; paint.color = if (pressed) pressFill else fill
+        paint.shader = null
+        paint.color = if (pressed) pressFill else fill
         c.drawPath(shape, paint)
-        paint.shader = sheen
-        c.drawPath(shape, paint)
-        val h = rim.strokeWidth / 2
-        r.set(box); r.inset(h, h)
-        val k = (radius - h).coerceIn(0f, minOf(r.width(), r.height()) / 2)
-        edgeLine.reset()
-        edgeLine.moveTo(r.left, box.bottom)
-        edgeLine.lineTo(r.left, r.top + k)
-        edgeLine.arcTo(r.left, r.top, r.left + 2 * k, r.top + 2 * k, 180f, 90f, false)
-        edgeLine.lineTo(r.right - k, r.top)
-        edgeLine.arcTo(r.right - 2 * k, r.top, r.right, r.top + 2 * k, 270f, 90f, false)
-        edgeLine.lineTo(r.right, box.bottom)
-        rim.shader = rimShade
-        c.drawPath(edgeLine, rim)
     }
 
     /** A disc of glass. */
@@ -91,9 +72,8 @@ class Glass(private val d: Float, private val fill: Int, private val pressFill: 
             Color.blue(a) + ((Color.blue(b) - Color.blue(a)) * t).toInt()
         )
 
-        /** Silver glass, cool like the keys' grey it sits on: the suggestion bar and the dock of buttons. */
         val SILVER = Color.parseColor("#202023")
-val SILVER_RIM = Color.parseColor("#303034")
+        val SILVER_RIM = Color.parseColor("#303034")
         fun silver(d: Float) = Glass(d, SILVER, SILVER, SILVER_RIM)
     }
 }

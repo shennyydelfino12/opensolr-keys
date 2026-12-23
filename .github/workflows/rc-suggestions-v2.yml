@@ -1,0 +1,57 @@
+name: RC suggestions v2
+on:
+  push:
+    branches: [polish/rc-new-suggestions]
+    paths: ['.github/workflows/rc-suggestions-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: polish/rc-new-suggestions
+      - name: Patch suggestion layout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/opensolr/keys/BarView.kt')
+          s = p.read_text()
+          old = '        val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()'
+          new = '        val emojis = list.filter { it.kind == Kind.EMOJI }\n        val hasWords = predictions.isNotEmpty() || corrections.isNotEmpty()'
+          assert s.count(old) == 1
+          s = s.replace(old, new, 1)
+          old = 'list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(3)'
+          new = 'list.filter { it.kind == Kind.PAGE }.take(1) + (corrections + predictions).take(2) + emojis.take(3)'
+          assert s.count(old) == 1
+          s = s.replace(old, new, 1)
+          anchor = '        if (items.all { it.kind == Kind.CLIP }) {'
+          block = '''        if (items.firstOrNull()?.kind == Kind.PAGE && items.size > 3 && items.any { it.kind == Kind.EMOJI }) {
+            val toggle = 36f * d
+            val words = items.drop(1).filter { it.kind == Kind.WORD || it.kind == Kind.FIX || it.kind == Kind.ADD || it.kind == Kind.ADDED }
+            val emojis = items.filter { it.kind == Kind.EMOJI }
+            val wordWidth = (w - toggle) * 0.31f
+            val emojiWidth = (w - toggle - wordWidth * words.size) / emojis.size.coerceAtLeast(1)
+            out.add(Laid(items[0], 0f, toggle, items[0].label, -1f))
+            var x = toggle
+            for (item in words) { out.add(Laid(item, x, wordWidth, item.label, -1f)); x += wordWidth }
+            for (item in emojis) { out.add(Laid(item, x, emojiWidth, item.label, -1f)); x += emojiWidth }
+            laid = out
+            contentW = w
+            return
+        }
+
+'''
+          assert s.count(anchor) == 1
+          s = s.replace(anchor, block + anchor, 1)
+          p.write_text(s)
+          PY
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/opensolr/keys/BarView.kt
+          git commit -m 'Mix two word and three emoji suggestions' || exit 0
+          git push origin HEAD:polish/rc-new-suggestions
